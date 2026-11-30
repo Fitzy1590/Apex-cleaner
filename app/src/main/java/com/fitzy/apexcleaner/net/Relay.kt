@@ -26,6 +26,8 @@ interface RelayHost {
     fun mitm(uid: Int, serverPort: Int): com.fitzy.apexcleaner.net.mitm.MitmGate? = null
     /** True if secure-web-over-UDP (QUIC) from this app should be refused so the browser falls back to the cleanable kind. */
     fun refuseQuic(uid: Int): Boolean = false
+    /** True if a connection to this server address and port is an encrypted-lookup attempt that should be turned away. */
+    fun refuseConnection(serverIp: ByteArray, port: Int): Boolean = false
     fun flowDone(proto: Int, uid: Int, serverIp: ByteArray, serverPort: Int, up: Long, down: Long) {}
 }
 
@@ -304,6 +306,7 @@ class FlowTable(private val host: RelayHost) {
             Packets.TCP -> {
                 val t = Packets.tcp(p, h) ?: return
                 val k = key(6, t.srcPort, h.dst, t.dstPort)
+                if (t.flags and Packets.SYN != 0 && host.refuseConnection(h.dst, t.dstPort)) { Packets.resetFor(p, h)?.let(host::toApp); return }
                 makeRoom()
                 val f = tcp[k]?.takeIf { !it.closed } ?: if (t.flags and Packets.SYN != 0 && t.flags and Packets.ACK == 0) TcpFlow(host, h.src, h.dst, t.srcPort, t.dstPort).also { tcp[k] = it } else return
                 f.onSegment(p, h, t)
@@ -313,6 +316,7 @@ class FlowTable(private val host: RelayHost) {
                 val sp = Packets.u16(p, h.ihl); val dp = Packets.u16(p, h.ihl + 2)
                 val k = key(17, sp, h.dst, dp)
                 if (dp == 443 && quic.getOrPut(k) { runCatching { host.refuseQuic(host.ownerUid(17, h.src, sp, h.dst, dp)) }.getOrDefault(false) }) return
+                if (host.refuseConnection(h.dst, dp)) return
                 makeRoom()
                 val f = udp[k]?.takeIf { !it.closed } ?: UdpFlow(host, h.src, h.dst, sp, dp).also { udp[k] = it }
                 f.toServer(p.copyOfRange(h.ihl + 8, h.total))

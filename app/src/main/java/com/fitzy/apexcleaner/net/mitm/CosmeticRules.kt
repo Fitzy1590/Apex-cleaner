@@ -9,10 +9,28 @@ object CosmeticRules {
         "[data-ad-slot]", "[data-ad-client]", ".ad-banner", ".ad-container", ".advertisement", ".adsbox", "#ad-banner", ".banner-ad", ".top-ads-container",
         ".taboola-widget", "[id^=\"taboola-\"]", "[id^=\"outbrain\"]", ".OUTBRAIN", "[id^=\"google_image_div\"]")
 
-    fun css() = hideSelectors.joinToString(",") + "{display:none!important}"
+    /** Plain "hide this element" lines from EasyList (generic ones only, no site-specific or script-style rules). */
+    @Volatile private var easyList: List<String> = emptyList()
+    private const val MAX_EASY = 1500
+
+    fun loadEasyList(lines: Sequence<String>) {
+        easyList = lines.filter { it.startsWith("##") }.map { it.substring(2).trim() }
+            .filter { it.isNotEmpty() && it.length <= 200 && !it.contains(Regex("""[{}\\]|:has|:-abp|:xpath|:contains|:matches|:not\(|:style|\+js""")) }
+            .take(MAX_EASY).toList()
+    }
+
+    fun css() = (hideSelectors + easyList).joinToString(",") + "{display:none!important;height:0!important}"
 
     /** Not a full scriptlet engine: only stubs the Google ad queue and a common "can ads run" flag. */
-    fun script() = "window.adsbygoogle=window.adsbygoogle||{push:function(){}};window.canRunAds=true;" + WALL_SCRIPT
+    fun script() = "window.adsbygoogle=window.adsbygoogle||{push:function(){}};window.canRunAds=true;" + SCRIPTLETS + WALL_SCRIPT
+
+    /**
+     * Small scriptlets in the spirit of AdGuard's: quiet the ad-slot queue (googletag) and drop tracking beacons sent to ad networks,
+     * so ad scripts end quietly instead of retrying. Page requests themselves are untouched.
+     */
+    const val SCRIPTLETS = "(function(){try{var g=window.googletag=window.googletag||{};g.cmd=g.cmd||[];g.cmd.push=function(f){};" +
+        "var bad=/doubleclick\\.net|googlesyndication\\.com|google-analytics\\.com|adservice\\.google|amazon-adsystem\\.com|taboola\\.com|outbrain\\.com|criteo\\.(com|net)|adnxs\\.com|scorecardresearch\\.com/i;" +
+        "var sb=navigator.sendBeacon;if(sb){navigator.sendBeacon=function(u){try{if(bad.test(String(u)))return true}catch(x){}return sb.apply(navigator,arguments)}}}catch(x){}})();"
 
     /**
      * Removes "please turn off your ad blocker" pop-ups: only a fixed, page-covering box whose short text mentions an ad blocker is hidden,

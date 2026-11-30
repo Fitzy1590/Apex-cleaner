@@ -97,12 +97,12 @@ Q2 paywall reader:
 - [ ] 2: pop-ups only
 - [ ] 3: skip
 
-## Ad elimination suite brief (2026-11-30): WAITING FOR VOTE
+## Ad elimination suite brief (2026-11-30): VOTED 1, 1, 1, 1 (all recommended)
 Audit: DNS sinkhole + trie (6 lists), pacing, banking 288, clock/DRM/alarm skip, Shizuku cache breakdown, 3 AM clean, TV focus, browser page cleaner all built. Code names are `ApexVpnService` / `com.fitzy.apexcleaner` (brief says AdwardenVpnService / apexshield).
 Gaps: port 853 (DoT) and HaGeZi doh-vpn-proxy-bypass not used (only a short DoH name list + 8 resolver IPs); no EasyList cosmetic rules; scriptlets limited to two stubs.
 Blocked by Android: HTTPS reading inside apps (user CAs ignored since Android 7, pinning, native banners). Conflicts with 26 Nov Q2 (browsers only).
 Kept: existing Stop hook (brief's `| head -50 || exit 2` hides failed builds); deny rules already cover build output.
-Q1: [ ] 1 Option A: 853 + HaGeZi bypass + EasyList + scriptlet helper (recommended) / [ ] 2 Option B: nothing new
-Q2: [ ] 1 skip app HTTPS (recommended) / [ ] 2 rooted-only experimental switch
-Q3: [ ] 1 keep current engine (recommended) / [ ] 2 Rust engine
-Q4: [ ] 1 keep app id (recommended) / [ ] 2 rename (uninstall, lose settings)
+Q1: [x] 1 Option A: 853 + HaGeZi bypass + EasyList + scriptlet helper (recommended) / [ ] 2 Option B: nothing new
+Q2: [x] 1 skip app HTTPS (recommended) / [ ] 2 rooted-only experimental switch
+Q3: [x] 1 keep current engine (recommended) / [ ] 2 Rust engine
+Q4: [x] 1 keep app id (recommended) / [ ] 2 rename (uninstall, lose settings)

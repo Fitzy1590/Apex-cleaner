@@ -22,7 +22,23 @@ object SidestepGuard {
     /** Public lookup servers that apps sometimes call straight by address. Their traffic is sent into the tunnel and only plain lookups are answered. */
     val publicResolverAddresses = listOf("8.8.8.8", "8.8.4.4", "1.1.1.1", "1.0.0.1", "9.9.9.9", "149.112.112.112", "208.67.222.222", "208.67.220.220")
 
-    fun isPrivateLookupName(name: String) = privateLookupNames.matches(name)
+    /** HaGeZi "doh-vpn-proxy-bypass" names and DoH server addresses, loaded from the downloaded lists. */
+    @Volatile private var listedNames = DomainTrie()
+    @Volatile private var listedAddresses: Set<String> = emptySet()
+    private val ipv4 = Regex("""\d{1,3}(\.\d{1,3}){3}""")
+
+    fun loadBypass(names: Sequence<String>, addresses: Sequence<String>) {
+        listedNames = DomainTrie.fromList(names)
+        listedAddresses = addresses.map { it.trim() }.filter { ipv4.matches(it) }.toSet()
+    }
+
+    fun isPrivateLookupName(name: String) = privateLookupNames.matches(name) || listedNames.matches(name)
+
+    /** Server addresses whose traffic is sent into the tunnel so it can be turned away. */
+    fun addressesToRoute(): Set<String> = publicResolverAddresses.toSet() + listedAddresses
+
+    /** Encrypted lookups: port 853 (DoT/DoQ) anywhere, and web ports to known lookup servers (DoH). */
+    fun refuses(ip: String, port: Int) = port == 853 || ((port == 443 || port == 80) && (ip in listedAddresses || ip in publicResolverAddresses))
 }
 
 /**
