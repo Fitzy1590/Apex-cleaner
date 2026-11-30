@@ -293,3 +293,8 @@ Build check PASSED (compile, lint, unit tests) after installing Android SDK 35 o
 ## Web pages showing unstyled (2026-11-27)
 - [x] Cleaner no longer breaks pages that allow inline styles in their security policy (adding our one-time code switched those off, so pages lost their look). Those pages are left alone; others still get our code. Test added. Not build-checked: Android tools unavailable offline in this session.
 - [ ] Real-device check: reload xda-developers.com and the news article in Chrome; pages should look normal again. If still bare, tell me the site.
+
+## Ad elimination suite brief, Phase 1 (2026-11-30): WAITING FOR VOTE
+- [x] Audit done: nearly all built; gaps = port 853 + HaGeZi bypass list, EasyList cosmetic rules, scriptlet helper (browsers only).
+- [x] Voting card written: VOTING_CARD.html, .claude/VOTING_CARD.md, SPEC.md
+- [ ] Q1 A / B, Q2 skip / rooted, Q3 keep / Rust, Q4 keep id / rename: not voted yet
