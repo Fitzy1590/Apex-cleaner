@@ -293,3 +293,16 @@ Build check PASSED (compile, lint, unit tests) after installing Android SDK 35 o
 ## Web pages showing unstyled (2026-11-27)
 - [x] Cleaner no longer breaks pages that allow inline styles in their security policy (adding our one-time code switched those off, so pages lost their look). Those pages are left alone; others still get our code. Test added. Not build-checked: Android tools unavailable offline in this session.
 - [ ] Real-device check: reload xda-developers.com and the news article in Chrome; pages should look normal again. If still bare, tell me the site.
+
+## Ad elimination suite brief, Phase 1 (2026-11-30): VOTED 1, 1, 1, 1
+- [x] Audit done: nearly all built; gaps = port 853 + HaGeZi bypass list, EasyList cosmetic rules, scriptlet helper (browsers only).
+- [x] Voting card written: VOTING_CARD.html, .claude/VOTING_CARD.md, SPEC.md
+- [x] Q1 A, Q2 skip app HTTPS, Q3 keep engine, Q4 keep app id
+
+## Ad elimination suite build (2026-11-30)
+- [x] Private lookups on port 853 are turned away (connection refused at once), plus web-port connections to known lookup servers (HaGeZi DoH list, about 1,480 addresses). The HaGeZi bypass names (about 16,600) are answered "does not exist". Banking/push names and your Allow choices still win. Same switch as "Stop apps sneaking around the shield".
+- [x] Browser page cleaner: EasyList hiding rules (simple generic ones, up to 1,500) and a small helper that quiets the ad queue and drops tracking beacons. Browsers only, still off by default.
+- [x] Lists download with the other lists (first start, then weekly on unmetered). Logic tests written and passed in isolation.
+- [ ] Still not build-checked (2026-11-30, second attempt): the Android SDK is present, but Maven Central refuses downloads from this cloud session (every file returns "not found"), so the build tools cannot load. Run `./gradlew check` where Maven Central is reachable.
+- [ ] Limits: with the full tunnel off, port 853 to addresses not on the list cannot be seen; apps (Sofascore, Yahoo Fantasy) are not page-cleaned (Android rule).
+- [ ] Real-device check: Chrome private DNS on, a news site with ads, banking apps untouched.

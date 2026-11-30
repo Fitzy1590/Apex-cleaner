@@ -25,7 +25,18 @@ object FilterLists {
         "1hosts_lite.txt" to "https://raw.githubusercontent.com/badmojr/1Hosts/master/Lite/hosts.txt",
         "peterlowe.txt" to "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext",
     )
+    /** Not ad lists: encrypted-lookup bypass names/addresses (HaGeZi) and EasyList page-hiding rules. Kept as .lst so they never join the ad trie. */
+    val extraSources = mapOf(
+        "doh_bypass_names.lst" to "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/doh-vpn-proxy-bypass-onlydomains.txt",
+        "doh_bypass_ips.lst" to "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/ips/doh.txt",
+        "easylist.lst" to "https://easylist.to/easylist/easylist.txt",
+    )
     private const val MAX_BYTES = 20L shl 20
+
+    fun loadExtra(ctx: Context, name: String): Sequence<String> =
+        File(dir(ctx), name).takeIf { it.exists() }?.let { f -> sequence { f.bufferedReader().use { r -> yieldAll(r.lineSequence()) } } } ?: emptySequence()
+
+    fun hasExtras(ctx: Context): Boolean = extraSources.keys.all { File(dir(ctx), it).length() > 1000 }
 
     private fun dir(ctx: Context) = File(ctx.filesDir, "filters").apply { mkdirs() }
 
@@ -37,7 +48,7 @@ object FilterLists {
     /** Downloads each list to a temp file, then swaps it in. A failed download keeps the old list. Returns lists updated. */
     fun update(ctx: Context): Int {
         var ok = 0
-        for ((name, url) in sources) runCatching {
+        for ((name, url) in sources + extraSources) runCatching {
             val c = URL(url).openConnection() as HttpsURLConnection
             c.connectTimeout = 10_000; c.readTimeout = 20_000
             if (c.responseCode != 200) return@runCatching

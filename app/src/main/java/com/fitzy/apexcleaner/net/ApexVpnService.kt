@@ -71,6 +71,7 @@ class ApexVpnService : VpnService() {
         // Limiter mode: only the limited apps enter the tunnel (all their traffic, so it can be paced).
         // Priority apps, banking, push and system apps stay outside it and run at full speed.
         val full = limited.isNotEmpty()
+        runCatching { SidestepGuard.loadBypass(FilterLists.loadExtra(this, "doh_bypass_names.lst"), FilterLists.loadExtra(this, "doh_bypass_ips.lst")) }
         val b = Builder().setSession("Apex Shield").addAddress(LOCAL_ADDR, 32).addDnsServer(FAKE_DNS).setBlocking(true).setMtu(1500)
         if (full) {
             b.addRoute("0.0.0.0", 0)
@@ -78,7 +79,7 @@ class ApexVpnService : VpnService() {
         } else {
             b.addRoute(FAKE_DNS, 32)
             // Public lookup servers some apps call by address: their traffic comes here so plain lookups are filtered and encrypted ones are turned away.
-            if (com.fitzy.apexcleaner.core.AppSettings.blockSidestep(this)) SidestepGuard.publicResolverAddresses.forEach { runCatching { b.addRoute(it, 32) } }
+            if (com.fitzy.apexcleaner.core.AppSettings.blockSidestep(this)) SidestepGuard.addressesToRoute().forEach { runCatching { b.addRoute(it, 32) } }
             bypassPackages().forEach { runCatching { b.addDisallowedApplication(it) } }
         }
         ShieldStats.failure.value = null
@@ -96,7 +97,11 @@ class ApexVpnService : VpnService() {
         if (full) startLimiter()
         // Big ad lists load in the background (and download first if this is the first run).
         Thread({
-            runCatching { if (!FilterLists.hasLists(this)) FilterLists.update(this) }
+            runCatching { if (!FilterLists.hasLists(this) || !FilterLists.hasExtras(this)) FilterLists.update(this) }
+            runCatching {
+                SidestepGuard.loadBypass(FilterLists.loadExtra(this, "doh_bypass_names.lst"), FilterLists.loadExtra(this, "doh_bypass_ips.lst"))
+                com.fitzy.apexcleaner.net.mitm.CosmeticRules.loadEasyList(FilterLists.loadExtra(this, "easylist.lst"))
+            }
             runCatching { ShieldRules.reloadLists(this); ShieldRules.apply(this, ShieldRules.live); ShieldStats.listNames.value = ShieldRules.live?.blocks?.size ?: 0 }
             // Lists older than a week refresh by themselves, but only on an unmetered connection.
             runCatching {
@@ -126,6 +131,8 @@ class ApexVpnService : VpnService() {
             override fun uidOnScreen(uid: Int) = uid >= 0 && (uid in visibleUids || uid in priorityUids)
             override fun mitm(uid: Int, serverPort: Int) = com.fitzy.apexcleaner.net.mitm.MitmEngine.gateFor(this@ApexVpnService,
                 com.fitzy.apexcleaner.net.mitm.MitmEngine.isBrowserUid(this@ApexVpnService, uid), serverPort) { ShieldRules.live }
+            override fun refuseConnection(serverIp: ByteArray, port: Int) = com.fitzy.apexcleaner.core.AppSettings.blockSidestep(this@ApexVpnService) && !AdBlock.isPaused() &&
+                SidestepGuard.refuses(serverIp.joinToString(".") { (it.toInt() and 0xff).toString() }, port)
             override fun refuseQuic(uid: Int) = com.fitzy.apexcleaner.net.mitm.MitmEngine.active(this@ApexVpnService) && com.fitzy.apexcleaner.net.mitm.MitmEngine.isBrowserUid(this@ApexVpnService, uid)
             override fun flowDone(proto: Int, uid: Int, serverIp: ByteArray, serverPort: Int, up: Long, down: Long) {
                 if (!TrafficLog.recording || (up == 0L && down == 0L)) return
@@ -203,7 +210,7 @@ class ApexVpnService : VpnService() {
         val paused = AdBlock.isPaused()
         // Apps that try a private encrypted-lookup service are turned away so they use the phone's lookup (which is filtered).
         // Firefox is told "does not exist" for its canary name, the official way to keep it on the phone's lookup.
-        if (!paused && com.fitzy.apexcleaner.core.AppSettings.blockSidestep(this) && !engine.userAllow.matches(q.name) &&
+        if (!paused && com.fitzy.apexcleaner.core.AppSettings.blockSidestep(this) && !engine.userAllow.matches(q.name) && !engine.isProtected(q.name) &&
             (q.name == SidestepGuard.FIREFOX_CANARY || SidestepGuard.isPrivateLookupName(q.name))) {
             ShieldRules.record(this, q.name, true); ShieldStats.lookups.value++
             synchronized(out) { out.write(wrap(p, ihl, DnsPacket.nxdomainResponse(dns, q))) }

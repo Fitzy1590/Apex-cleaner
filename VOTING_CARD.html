@@ -1,4 +1,4 @@
-<title>Apex Shield V4 Voting Card</title>
+<title>Apex Shield Ad Elimination Card</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&family=Outfit:wght@600&display=swap">
 <style>
@@ -50,81 +50,92 @@ input[type=radio]{accent-color:var(--mint);width:20px;height:20px;margin-top:2px
 .small{color:var(--mute);font-size:13px;margin:2px 0 0}
 #out{font:500 13px var(--mono);border:1px dashed var(--line);border-radius:8px;padding:12px;color:var(--mute)}
 </style>
+
 <main>
 <header>
-<h1>Apex Shield V4: what is really new?</h1>
-<p class="lede">This is the fourth pass over the same big brief. Almost all of it is already in the app, so it is not rebuilt. One group is new: reading news articles past pop-up paywalls in your browser. Pick one answer per question.</p>
+<h1>Apex Shield: ad elimination suite, pick your options</h1>
+<p class="lede">Most of this brief already works on your phone and TV. Below: what is new, what Android will not allow, and three choices for you. Each choice shows what you would see.</p>
 </header>
 
-<section class="panel" aria-label="Already built">
-<h2>Already in the app (skipped, not rebuilt)</h2>
+<section class="panel">
+<h2>Already built (not rebuilt)</h2>
 <div class="built">
-<span class="chip"><b>done</b> DNS ad firewall + fast lists</span><span class="chip"><b>done</b> speed pacing, never drops</span>
-<span class="chip"><b>done</b> 288 banking names skip</span><span class="chip"><b>done</b> clock + video-licence skip</span>
-<span class="chip"><b>done</b> alarms, push, listeners safe</span><span class="chip"><b>done</b> cache breakdown (Shizuku)</span>
-<span class="chip"><b>done</b> animations off (Instant Mode)</span><span class="chip"><b>done</b> heat alert 42 C + chimes</span>
-<span class="chip"><b>done</b> night clean: plugged, 80%+, idle 30 min</span><span class="chip"><b>done</b> Live Traffic + .pcapng/.har</span>
-<span class="chip"><b>done</b> Quiet hours behind a PIN</span><span class="chip"><b>done</b> router script maker</span>
-<span class="chip"><b>done</b> browser page cleaner + certificate wizard</span><span class="chip"><b>done</b> TV violet focus, 1.05x, 3dp</span>
-<span class="chip"><b>done</b> apps never force-closed</span>
+<span class="chip"><b>done</b> ad &amp; tracker blocking by name, 6 lists</span>
+<span class="chip"><b>done</b> banking skip list, 288 names</span>
+<span class="chip"><b>done</b> speed pacing (waits, never drops)</span>
+<span class="chip"><b>done</b> clock, alarm, video-licence skip</span>
+<span class="chip"><b>done</b> cache breakdown per app, no killing</span>
+<span class="chip"><b>done</b> 3 AM clean: plugged in, over 80%, screen off 30 min</span>
+<span class="chip"><b>done</b> TV violet focus ring, 1.05x grow</span>
+<span class="chip"><b>done</b> browser page cleaner (certificate, off by default)</span>
 </div>
-<p class="small">Not asked again: the Rust or Go engine (you voted to keep the current one on 22 Nov), root mode (you voted to skip on 26 Nov), and the shorter check hook (it would hide failed builds, so the existing one stays).</p>
 </section>
 
-<section class="panel" aria-labelledby="q1">
+<section class="panel">
+<h2>Question 1: what to add</h2>
 <div class="row">
+<div class="phones">
+<div class="phone"><div class="bar"><span>Shield</span><span>Browser</span></div>
+<div class="card"><b>Private DNS blocked</b><div class="fl"><span>Port 853 lookups</span><span class="bad">refused</span></div><div class="fl"><span>Secret DNS servers</span><span class="bad">refused</span></div><div class="mono">Apps are sent back to the phone's own lookup, so no ad name slips past.</div></div>
+<div class="card"><b>Cleaner (browsers)</b><div class="sw"><span>Hide ad boxes</span><i class="tog"></i></div><div class="sw"><span>Stop ad trackers in pages</span><i class="tog"></i></div></div></div>
+<div class="phone"><div class="bar"><span>News page</span><span class="ok">cleaned</span></div>
+<div class="card"><b>Headline</b><div class="mono">Article text shows here</div></div>
+<div class="card" style="border-style:dashed;opacity:.5"><div class="mono">(empty ad gap removed)</div></div>
+<div class="card"><div class="mono">Article text continues straight on</div></div></div>
+</div>
 <div>
-<h2 id="q1">Question 1: the overall update</h2>
-<div class="phones" aria-hidden="true">
-<div class="phone"><div class="bar"><span>Settings</span><span class="ok">Shield on</span></div>
-<div class="card"><div class="sw"><b>Ad &amp; tracker shield</b><span class="tog"></span></div><div class="sw"><span>Web page cleaner</span><span class="tog"></span></div><div class="sw"><b class="warn">Paywall reader</b><span class="tog off"></span></div></div>
-<div class="card"><span class="mono">Browsers only. Off until you switch it on.</span></div></div>
-</div></div>
-<div class="opts" role="radiogroup" aria-label="Question 1">
-<label class="opt"><input type="radio" name="q1" value="1"><span><span class="tag">Recommended</span><br><b>1. Option A: add the missing piece</b>
-<p class="small">Builds only what the app does not have yet: the paywall reader (Question 2). Everything else in the brief already works and is left alone.</p></span></label>
-<label class="opt"><input type="radio" name="q1" value="2"><span><b>2. Option B: storage cleaner and basic DNS filter only</b>
-<p class="small">Removes the speed pacing, web page cleaner, Live Traffic, Quiet hours and router scripts. Not recommended.</p></span></label>
+<p><b>1. Option A (recommended): add the three missing pieces.</b> (a) Block private encrypted lookups on port 853 and the HaGeZi "bypass" list so apps cannot sneak around the shield. (b) Add EasyList page-cleaning rules. (c) A small page-script helper that quiets ad trackers inside web pages. All browser-only, off by default.</p>
+<p><b>2. Option B:</b> nothing new. Keep the shield exactly as it is.</p>
+<p class="mono">Limit: page cleaning works in Chrome-family browsers and Samsung Internet only.</p>
 </div>
 </div>
 </section>
 
-<section class="panel" aria-labelledby="q2">
+<section class="panel">
+<h2>Question 2: ads inside Sofascore and Yahoo Fantasy apps</h2>
 <div class="row">
+<div class="phones">
+<div class="phone"><div class="bar"><span>Sofascore</span><span class="warn">today</span></div>
+<div class="card"><b>Box score</b></div>
+<div class="card"><div class="sw"><span>Torneo banner</span><span class="pill warn">Ad</span></div></div>
+<div class="card"><div class="mono">Ad names blocked, banner is the app's own</div></div></div>
+<div class="phone"><div class="bar"><span>Reading inside apps</span><span class="bad">not allowed</span></div>
+<div class="card"><b>Android rule</b><div class="mono">Apps ignore certificates you install, and many check the server's identity themselves. Nothing can read their traffic on a normal phone.</div></div>
+<div class="card"><b>Banking</b><div class="ok">always untouched</div></div></div>
+</div>
 <div>
-<h2 id="q2">Question 2: paywall reader for news sites (browsers only)</h2>
-<p class="small">Works through the existing web page cleaner, so it needs the certificate installed and Chrome-family browsers or Samsung Internet. Off by default. Banking, payment and video-licence names are never touched.</p>
-<div class="phones" aria-hidden="true">
-<div class="phone"><div class="bar"><span>News site</span><span>before</span></div>
-<div class="card"><b>Top story headline</b><span>First two lines of the article, then:</span></div>
-<div class="adbox before">Subscribe to keep reading (covers page)</div></div>
-<div class="phone"><div class="bar"><span>News site</span><span class="ok">after</span></div>
-<div class="card"><b>Top story headline</b><span>Full article text. Scrolling works again.</span></div>
-<div class="adbox after">pop-up hidden</div></div>
-<div class="phone"><div class="bar"><span>Hard paywall</span><span class="warn">still locked</span></div>
-<div class="card"><span>The site only sends the first part to everyone.</span></div>
-<div class="btn">Open archived copy</div><div class="btn ghost">Archive.ph / Smry.ai</div></div>
-</div></div>
-<div class="opts" role="radiogroup" aria-label="Question 2">
-<label class="opt"><input type="radio" name="q2" value="1"><span><span class="tag">Recommended</span><br><b>1. Full paywall reader</b>
-<p class="small"><b>Look like a search crawler:</b> browser requests to a list of news sites say they come from Googlebot and arrive from Google.<br><b>Block the paywall scripts:</b> Piano and Tinypass names are blocked like ads.<br><b>Hide pop-ups:</b> removes the covering box and gives scrolling back.<br><b>Archive button:</b> one tap opens an archived copy for hard paywalls.<br>Limit: only sites that give crawlers the full article respond; others stay locked and need the archive button. Some sites forbid this in their terms, and a few may block your visit.</p></span></label>
-<label class="opt"><input type="radio" name="q2" value="2"><span><b>2. Pop-ups only</b>
-<p class="small">Block Piano and Tinypass names, hide covering boxes, add the archive button. Your browser never pretends to be a crawler.</p></span></label>
-<label class="opt"><input type="radio" name="q2" value="3"><span><b>3. Skip the paywall reader</b>
-<p class="small">Nothing new is built.</p></span></label>
+<p><b>1. Skip (recommended).</b> Keep the owner-approved rule: pages in browsers only. Ads in those apps keep being blocked by name, plus the optional "Hide leftover ad boxes" helper.</p>
+<p><b>2. Rooted phones only, experimental.</b> A switch that appears only if the phone has root, so the certificate can be trusted by apps. Not tested here; may break the apps.</p>
+<p class="mono">Also: even with a trusted certificate, these apps draw banners themselves. Page-style CSS would not reach them.</p>
 </div>
 </div>
 </section>
 
-<div id="out" role="status" aria-live="polite">Your picks will show here. Reply in chat with, for example: 1, 1.</div>
+<section class="panel">
+<h2>Question 3: engine under the shield (big change)</h2>
+<div class="row">
+<div class="phones">
+<div class="phone"><div class="bar"><span>Now</span><span class="ok">works</span></div>
+<div class="card"><b>Current engine</b><div class="fl"><span>Kotlin</span><span class="ok">tested</span></div><div class="fl"><span>Battery</span><span class="ok">light</span></div></div></div>
+<div class="phone"><div class="bar"><span>Rust engine</span><span class="warn">rebuild</span></div>
+<div class="card"><b>New compiled engine</b><div class="fl"><span>Rewrite</span><span class="warn">large</span></div><div class="fl"><span>Tests</span><span class="warn">redo</span></div></div></div>
+</div>
+<div>
+<p><b>1. Keep current engine (recommended).</b> Same answer as 22 Nov. Measure battery and memory on a real device first.</p>
+<p><b>2. Switch to a compiled Rust engine.</b> Needs a Rust toolchain, rewrites the tunnel, and every real-device test restarts. This is a framework swap, so I will not do it without your yes.</p>
+</div>
+</div>
+</section>
+
+<section class="panel">
+<h2>Question 4: app name inside Android</h2>
+<p><b>1. Keep it (recommended).</b> Your installed app updates in place; settings and lists stay.</p>
+<p><b>2. Rename to "apexshield".</b> You must uninstall the current app first and lose settings and lists. Display name can change either way.</p>
+</section>
+
+<section class="panel">
+<h2>Kept as is</h2>
+<p>The shorter check step in the brief would hide failed builds, so the existing one stays. Banking, clock, alarms and DRM always bypass. No app is ever killed.</p>
+<p class="mono">Reply like: 1, 1, 1, 1</p>
+</section>
 </main>
-<script>
-(function(){
-var out=document.getElementById('out');
-function upd(){
-var p=['q1','q2'].map(function(n){var c=document.querySelector('input[name='+n+']:checked');return c?c.value:'-'});
-out.textContent='Your picks: Q1 '+p[0]+', Q2 '+p[1]+'. Reply in chat with these two.';
-}
-document.addEventListener('change',upd);
-})();
-</script>
