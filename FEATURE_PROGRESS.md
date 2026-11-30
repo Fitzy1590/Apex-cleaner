@@ -303,6 +303,6 @@ Build check PASSED (compile, lint, unit tests) after installing Android SDK 35 o
 - [x] Private lookups on port 853 are turned away (connection refused at once), plus web-port connections to known lookup servers (HaGeZi DoH list, about 1,480 addresses). The HaGeZi bypass names (about 16,600) are answered "does not exist". Banking/push names and your Allow choices still win. Same switch as "Stop apps sneaking around the shield".
 - [x] Browser page cleaner: EasyList hiding rules (simple generic ones, up to 1,500) and a small helper that quiets the ad queue and drops tracking beacons. Browsers only, still off by default.
 - [x] Lists download with the other lists (first start, then weekly on unmetered). Logic tests written and passed in isolation.
-- [ ] Not build-checked: Android SDK and Maven are not reachable in this cloud session. Run the full check where the SDK exists.
+- [ ] Still not build-checked (2026-11-30, second attempt): the Android SDK is present, but Maven Central refuses downloads from this cloud session (every file returns "not found"), so the build tools cannot load. Run `./gradlew check` where Maven Central is reachable.
 - [ ] Limits: with the full tunnel off, port 853 to addresses not on the list cannot be seen; apps (Sofascore, Yahoo Fantasy) are not page-cleaned (Android rule).
 - [ ] Real-device check: Chrome private DNS on, a news site with ads, banking apps untouched.
