@@ -223,6 +223,11 @@ fun TvDashboard(
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.focusRestorer()) {
                             item { StatCard("Night clean 3 AM", if (state.nightClean) "ON" else "OFF", "Charging, idle only", onClick = { onNightClean(!state.nightClean) }) }
                             item { StatCard("Streaming priority", if (state.limiter) (if (state.limiting) "ACTIVE" else "ON") else "OFF", "Other apps slow down while you stream", onClick = { onLimiter(!state.limiter) }) }
+                            item {
+                                val c = androidx.compose.ui.platform.LocalContext.current
+                                var fb by remember { androidx.compose.runtime.mutableStateOf(com.fitzy.apexcleaner.core.AppSettings.foregroundBoost(c)) }
+                                StatCard("Foreground boost", if (fb) "ON" else "OFF", "App on screen gets first call", onClick = { fb = !fb; com.fitzy.apexcleaner.core.AppSettings.setForegroundBoost(c, fb) })
+                            }
                         item { StatCard("Encrypted DNS", if (state.encryptedDns) "ON" else "OFF", "Private lookups", onClick = { onEncryptedDns(!state.encryptedDns) }) }
                             item { StatCard("Version", state.version, "Press to check for updates", onClick = onCheckUpdate) }
                         }

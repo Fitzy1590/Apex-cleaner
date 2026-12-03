@@ -263,6 +263,11 @@ fun MobileDashboard(
                     item { InstantRows() }
                     item { ShieldToolsRows() }
                     item { SettingRow("Streaming priority", "While a video, music or game app is on screen, other apps share a small slice of the connection so the stream stays smooth. Streaming apps, banking and your protected apps are never slowed. Needs Usage Access and the shield switched on. Apps outside the limiter skip the ad shield.", state.limiter, onLimiter) }
+                    item {
+                        val c = androidx.compose.ui.platform.LocalContext.current
+                        var fb by androidx.compose.runtime.remember { mutableStateOf(com.fitzy.apexcleaner.core.AppSettings.foregroundBoost(c)) }
+                        SettingRow("Foreground boost", "The app you are using gets first call on the connection: apps working in the background share a generous slice (about 8 Mbps) until you open them. The app on screen, streaming and game apps, banking and your protected apps are never slowed, and nothing is slowed on the home screen. Works with Streaming priority on.", fb) { fb = it; com.fitzy.apexcleaner.core.AppSettings.setForegroundBoost(c, it) }
+                    }
                     item { SettingRow("Encrypted DNS", "The shield looks up websites over a private connection. Turn off if a network blocks it.", state.encryptedDns, onEncryptedDns) }
                     item {
                         val c = androidx.compose.ui.platform.LocalContext.current

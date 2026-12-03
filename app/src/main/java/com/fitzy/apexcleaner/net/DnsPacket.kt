@@ -101,6 +101,30 @@ object DnsPacket {
         return out
     }
 
+    /**
+     * Where the 4-byte lifetime of every record sits (answers, authority, extra), leaving out the EDNS options record,
+     * whose "lifetime" field means something else. Null on damaged data.
+     */
+    fun ttlOffsets(d: ByteArray, len: Int = d.size): IntArray? = runCatching {
+        if (len < 12) return null
+        val qd = u16(d, 4); val records = u16(d, 6) + u16(d, 8) + u16(d, 10)
+        if (records > 64) return null
+        var i = 12
+        repeat(qd) { i = skipName(d, i, len) + 4 }
+        val out = ArrayList<Int>()
+        repeat(records) {
+            i = skipName(d, i, len)
+            if (i + 10 > len) return null
+            val type = u16(d, i); val rdLen = u16(d, i + 8)
+            if (i + 10 + rdLen > len) return null
+            if (type != 41) out += i + 4
+            i += 10 + rdLen
+        }
+        out.toIntArray()
+    }.getOrNull()
+
+    fun u32(d: ByteArray, i: Int): Long = (u16(d, i).toLong() shl 16) or u16(d, i + 2).toLong()
+
     private fun u16(d: ByteArray, i: Int) = (d[i].toInt() and 0xff shl 8) or (d[i + 1].toInt() and 0xff)
 
     /** Offset just after the name that starts at [start] (a pointer ends a name after 2 bytes). */

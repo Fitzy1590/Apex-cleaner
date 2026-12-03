@@ -90,6 +90,8 @@ tpc.googlesyndication.com googleads.g.doubleclick.net securepubads.g.doubleclick
 adcolony.net fyber.com tapjoy.com digitalturbine.com liftoff.io pangleglobal.com pangle.io bytedance.com ads.facebook.com
 an.facebook.com audiencenetwork.com pixel.facebook.com
 adtrafficquality.google ep1.adtrafficquality.google ads.google.com admob.com googleads.com app-measurement.com
+applvn.com supersonicads.com ironsrc.mobi mintegral.com rayjump.com adsmoloco.com inner-active.mobi bidmachine.io
+startappservice.com pubnative.net tappx.com yandexadexchange.net an.yandex.ru ad.xiaomi.com ad.intl.xiaomi.com
 """
 
     private fun words(s: String) = s.split(Regex("\\s+")).filter { it.contains('.') }

@@ -23,6 +23,8 @@ object FilterLists {
         // OISD small and 1Hosts Lite: the same community lists Rethink DNS and AdGuard-style apps rely on, kept to the "few false alarms" editions.
         "oisd_small.txt" to "https://small.oisd.nl/domainswild2",
         "1hosts_lite.txt" to "https://raw.githubusercontent.com/badmojr/1Hosts/master/Lite/hosts.txt",
+        // AdGuard Mobile Ads: ad and tracking kits built into apps (only its plain whole-name rules are used).
+        "adguard_mobile.txt" to "https://filters.adtidy.org/extension/ublock/filters/11.txt",
         "peterlowe.txt" to "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext",
     )
     /** Not ad lists: encrypted-lookup bypass names/addresses (HaGeZi) and EasyList page-hiding rules. Kept as .lst so they never join the ad trie. */

@@ -306,3 +306,11 @@ Build check PASSED (compile, lint, unit tests) after installing Android SDK 35 o
 - [ ] Still not build-checked (2026-11-30, second attempt): the Android SDK is present, but Maven Central refuses downloads from this cloud session (every file returns "not found"), so the build tools cannot load. Run `./gradlew check` where Maven Central is reachable.
 - [ ] Limits: with the full tunnel off, port 853 to addresses not on the list cannot be seen; apps (Sofascore, Yahoo Fantasy) are not page-cleaned (Android rule).
 - [ ] Real-device check: Chrome private DNS on, a news site with ads, banking apps untouched.
+
+## More in-app ads blocked, faster browsing, foreground boost (2026-12-03, build passing)
+- [x] More in-app ad kits blocked from the very first start (AppLovin, ironSource, Mintegral, Moloco, Fyber, BidMachine, Start.io, PubNative, Tappx, Yandex and Xiaomi system ads), plus the AdGuard Mobile Ads list downloads with the others. Banking and payment names still always pass. Test added.
+- [x] Faster browsing and app switching: the shield now remembers recent lookup answers for as long as each answer allows (up to 1 hour), so reopening an app or page does not wait on the network; twice as many lookups can run at once. Blocking is still checked first on every lookup. Tests added.
+- [x] Foreground boost (Settings, phone and TV, on by default, works with Streaming priority): apps in the background share about 8 Mbps while you use another app; the app on screen, streaming/game apps, banking and protected apps are never slowed. Nothing is slowed on the home screen (before, other apps were slowed there too). The app you switch to is recognised within about 1 second instead of 3. Tests added.
+- [x] Build check passed in this session (compile, lint, all unit tests).
+- [ ] Real-device check: open a few apps with banner ads and see if more stay empty; switch between apps quickly with Foreground boost on; start a big Play Store update and browse at the same time.
+- [ ] Limits: Android does not let any app (even with the helper) give the on-screen app more processor or memory; only network share and Instant Mode (animations off) can help. The AdGuard Mobile Ads list could not be test-downloaded from this cloud session.

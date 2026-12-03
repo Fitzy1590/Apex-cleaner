@@ -42,7 +42,9 @@ object ShieldStats {
 class ApexVpnService : VpnService() {
     @Volatile private var tun: ParcelFileDescriptor? = null
     @Volatile private var running = false
-    private val pool = Executors.newFixedThreadPool(4)
+    private val pool = Executors.newFixedThreadPool(8)
+    /** Recent real answers, so returning to an app or page does not wait on the network again. */
+    private val dnsCache = DnsCache()
     private val relayPool = Executors.newCachedThreadPool()
     private val timer = Executors.newSingleThreadScheduledExecutor()
     /** Starting the shield (reading the app list, ad lists, opening the tunnel) never runs on the screen thread. */
@@ -143,21 +145,34 @@ class ApexVpnService : VpnService() {
         priority = runCatching { StreamingApps.priorityApps(this) }.getOrDefault(emptySet())
         lastEvents = System.currentTimeMillis() - 3_600_000L
         var tick = 0
+        var home = homeApps()
+        var lastVisible: Set<String>? = null
+        priorityUids = uidsOf(priority)
+        // Checked every second so an app you switch to is recognised as "on screen" (and never slowed) almost at once.
         timer.scheduleWithFixedDelay({
             runCatching {
                 pollForeground()
                 val enabled = com.fitzy.apexcleaner.core.AppSettings.limiter(this)
+                val boost = com.fitzy.apexcleaner.core.AppSettings.foregroundBoost(this)
                 val fg = tracker.visible.firstOrNull { it in priority || StreamingApps.looksLikeStreaming(it) } ?: tracker.current
-                visibleUids = tracker.visible.mapNotNull { runCatching { packageManager.getPackageUid(it, 0) }.getOrNull() }.toSet()
-                priorityUids = priority.mapNotNull { runCatching { packageManager.getPackageUid(it, 0) }.getOrNull() }.toSet()
+                val vis = tracker.visible
+                if (vis != lastVisible) { visibleUids = uidsOf(vis); lastVisible = vis }
                 val isPri = { p: String -> p in priority || StreamingApps.looksLikeStreaming(p) }
-                down.setRate(LimiterPolicy.downRate(enabled, fg, isPri)); up.setRate(LimiterPolicy.upRate(enabled, fg, isPri))
+                val isHome = { p: String -> p in home }
+                down.setRate(LimiterPolicy.downRate(enabled, fg, isPri, boost, isHome)); up.setRate(LimiterPolicy.upRate(enabled, fg, isPri, boost, isHome))
                 ShieldStats.limiting.value = down.rate > 0
-                if (++tick % 10 == 0) flows?.sweep()
-                if (tick % 100 == 0) priority = StreamingApps.priorityApps(this)
+                if (++tick % 30 == 0) flows?.sweep()
+                if (tick % 300 == 0) { priority = StreamingApps.priorityApps(this); priorityUids = uidsOf(priority); home = homeApps() }
             }
-        }, 1, 3, java.util.concurrent.TimeUnit.SECONDS)
+        }, 1, 1, java.util.concurrent.TimeUnit.SECONDS)
     }
+
+    private fun uidsOf(pkgs: Set<String>): Set<Int> = pkgs.mapNotNull { runCatching { packageManager.getPackageUid(it, 0) }.getOrNull() }.toSet()
+
+    /** Home-screen apps (launchers). */
+    private fun homeApps(): Set<String> = runCatching {
+        packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0).map { it.activityInfo.packageName }.toSet()
+    }.getOrDefault(emptySet())
 
     /** Which app is on screen now, from Android's usage log. Needs Usage Access; without it nothing is slowed. */
     private fun pollForeground() {
@@ -236,7 +251,7 @@ class ApexVpnService : VpnService() {
             (verdict == FilterEngine.Verdict.ALLOW && MetaAds.isMetaAdName(q.name) && metaAdAsker(p, ihl)))
         var answer: ByteArray? = null
         if (!block) {
-            answer = resolve(dns)
+            answer = resolve(dns, q)
             // See through disguises: a harmless-looking name that is really an alias of a listed tracker is blocked too.
             if (!paused && answer != null && verdict == FilterEngine.Verdict.ALLOW) {
                 val aliases = DnsPacket.cnameTargets(answer)
@@ -269,8 +284,12 @@ class ApexVpnService : VpnService() {
     }.getOrDefault(false)
 
     /** Encrypted lookup first; plain UDP only if the encrypted one fails. */
-    private fun resolve(query: ByteArray): ByteArray? =
-        if (com.fitzy.apexcleaner.core.AppSettings.encryptedDns(this)) doh(query) ?: udp(query) else udp(query)
+    private fun resolve(query: ByteArray, q: DnsPacket.Question): ByteArray? {
+        dnsCache.get(query, q)?.let { return it }
+        val a = if (com.fitzy.apexcleaner.core.AppSettings.encryptedDns(this)) doh(query) ?: udp(query) else udp(query)
+        if (a != null) dnsCache.put(q, a)
+        return a
+    }
 
     private fun doh(query: ByteArray): ByteArray? = runCatching {
         val c = URL(DOH_URL).openConnection() as HttpsURLConnection
@@ -318,7 +337,7 @@ class ApexVpnService : VpnService() {
     private fun stop() {
         runCatching { tunOut = null }
         running = false; ShieldStats.running.value = false; ShieldStats.limiterOn.value = false; ShieldStats.limiting.value = false; ShieldStats.listNames.value = 0
-        ShieldRules.live = null; ShieldRules.save(this); AdBlock.save(this); flows?.closeAll(); flows = null
+        ShieldRules.live = null; dnsCache.clear(); ShieldRules.save(this); AdBlock.save(this); flows?.closeAll(); flows = null
         runCatching { tun?.close() }; tun = null
         com.fitzy.apexcleaner.core.Notifier.refresh(this, force = true)
         stopSelf()
