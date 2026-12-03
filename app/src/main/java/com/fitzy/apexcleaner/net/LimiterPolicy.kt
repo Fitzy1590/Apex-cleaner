@@ -15,18 +15,32 @@ class ForegroundTracker {
 
 /**
  * Streaming priority: while a priority app (video, music, game) is on screen, every other app is paced down so the
- * priority app gets the connection. When none is on screen, nothing is slowed. Waits instead of drops (TokenBucket).
+ * priority app gets the connection. With Foreground boost on, any other app on screen gets first call too (background
+ * apps share a larger slice). On the home screen, or with nothing on screen, nothing is slowed. Waits instead of drops (TokenBucket).
  */
 object LimiterPolicy {
     /** Bytes per second that all limited apps share while a priority app is on screen. */
     const val DOWN_WHILE_STREAMING = 192L * 1024   // about 1.5 Mbps
     const val UP_WHILE_STREAMING = 48L * 1024
 
-    fun downRate(enabled: Boolean, foreground: String?, isPriority: (String) -> Boolean): Long =
-        if (enabled && foreground != null && isPriority(foreground)) DOWN_WHILE_STREAMING else 0L
+    /** Foreground boost: while you use any other app, background apps in the tunnel share a generous slice so the app on screen gets first call. */
+    const val DOWN_WHILE_BOOSTING = 1024L * 1024   // about 8 Mbps
+    const val UP_WHILE_BOOSTING = 256L * 1024      // about 2 Mbps
 
-    fun upRate(enabled: Boolean, foreground: String?, isPriority: (String) -> Boolean): Long =
-        if (enabled && foreground != null && isPriority(foreground)) UP_WHILE_STREAMING else 0L
+    /** [isHome] = the home screen: nothing is slowed there, so the next app you open starts at full speed. */
+    fun downRate(enabled: Boolean, foreground: String?, isPriority: (String) -> Boolean, boost: Boolean = false, isHome: (String) -> Boolean = { false }): Long = when {
+        !enabled || foreground == null || isHome(foreground) -> 0L
+        isPriority(foreground) -> DOWN_WHILE_STREAMING
+        boost -> DOWN_WHILE_BOOSTING
+        else -> 0L
+    }
+
+    fun upRate(enabled: Boolean, foreground: String?, isPriority: (String) -> Boolean, boost: Boolean = false, isHome: (String) -> Boolean = { false }): Long = when {
+        !enabled || foreground == null || isHome(foreground) -> 0L
+        isPriority(foreground) -> UP_WHILE_STREAMING
+        boost -> UP_WHILE_BOOSTING
+        else -> 0L
+    }
 }
 
 /** A pacing gate whose speed can change while running. Rate 0 = open. */

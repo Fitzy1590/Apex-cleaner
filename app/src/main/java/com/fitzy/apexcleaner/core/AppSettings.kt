@@ -36,6 +36,10 @@ object AppSettings {
     fun limiter(ctx: Context) = p(ctx).getBoolean("limiter", true)
     fun setLimiter(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("limiter", on).apply()
 
+    /** Foreground boost: while you use an app, background apps in the shield share a slice of the connection (needs Streaming priority). On by default (owner request 2026-12-03). */
+    fun foregroundBoost(ctx: Context) = p(ctx).getBoolean("foreground_boost", true)
+    fun setForegroundBoost(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("foreground_boost", on).apply()
+
     /** Instant Mode (phone animations off via the Shizuku helper). Off by default. */
     fun instantMode(ctx: Context) = p(ctx).getBoolean("instant_mode", false)
     fun setInstantMode(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("instant_mode", on).apply()
