@@ -1,0 +1,146 @@
+package com.fitzy.apexcleaner.core
+
+import android.app.usage.NetworkStats
+import android.app.usage.NetworkStatsManager
+import android.app.usage.StorageStatsManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.net.ConnectivityManager
+import android.net.Uri
+import android.os.Process
+import android.os.storage.StorageManager
+import android.provider.Settings
+
+data class HungryApp(val pkg: String, val label: String, val backgroundBytes: Long, val serviceStarts: Int)
+
+/**
+ * Performance helpers. Nothing here closes or force-stops an app. Sleepy Apps only lowers Android's own activity level
+ * (through the Shizuku helper) and remembers the old level so it can be put back.
+ */
+object PerfTools {
+    private const val DAY = 86_400_000L
+    private const val PREFS = "perf_tools"
+    private const val SLEPT = "slept"
+    /** UsageEvents.Event.FOREGROUND_SERVICE_START (API 29). */
+    private const val FG_SERVICE_START = 19
+
+    fun usageGranted(ctx: Context) = Permissions.isGranted(ctx, NeededPermission.UsageAccess)
+
+    fun openUsageAccess(ctx: Context) = runCatching {
+        ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    fun openAppSettings(ctx: Context, pkg: String) = runCatching {
+        ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** You confirm every removal in Android's own screen. */
+    fun askRemove(ctx: Context, pkg: String) = runCatching {
+        ctx.startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** Apps that must never be touched by these tools: launchers, listeners, widgets, media, alarms, your whitelist, banking. */
+    fun protectedSet(ctx: Context): Set<String> {
+        val store = WhitelistStore(ctx)
+        return ProtectedApps(ctx, store).automatic() + store.all() + com.fitzy.apexcleaner.net.SafeLists.bankingBypassPackages
+    }
+
+    fun lastUsed(ctx: Context): Map<String, Long> = runCatching {
+        val usm = ctx.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        val now = System.currentTimeMillis()
+        usm.queryAndAggregateUsageStats(now - 365 * DAY, now).mapValues { it.value.lastTimeUsed }
+    }.getOrDefault(emptyMap())
+
+    /** Launchable apps other than this one. Sizes are only read when [withSize] (slower). */
+    fun installedApps(ctx: Context, withSize: Boolean): List<AppLite> {
+        val pm = ctx.packageManager
+        val used = lastUsed(ctx)
+        val ssm = ctx.getSystemService(Context.STORAGE_STATS_SERVICE) as StorageStatsManager
+        return pm.getInstalledApplications(0)
+            .filter { it.packageName != ctx.packageName && pm.getLaunchIntentForPackage(it.packageName) != null }
+            .map { ai ->
+                val installed = runCatching { pm.getPackageInfo(ai.packageName, 0).firstInstallTime }.getOrDefault(0L)
+                val size = if (!withSize) 0L else runCatching {
+                    ssm.queryStatsForPackage(StorageManager.UUID_DEFAULT, ai.packageName, Process.myUserHandle())
+                        .let { it.appBytes + it.dataBytes + it.cacheBytes }
+                }.getOrDefault(0L)
+                AppLite(ai.packageName, ai.loadLabel(pm).toString(), used[ai.packageName] ?: 0L, installed, size, (ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0)
+            }
+    }
+
+    // ---- Sleepy apps ----
+    private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun sleepingCount(ctx: Context) = prefs(ctx).getStringSet(SLEPT, emptySet()).orEmpty().size
+
+    /** Lowers the given apps to Android's "rarely used" level. Returns how many changed, or -1 if the helper is not ready. Call off the main thread. */
+    fun sleep(ctx: Context, pkgs: List<String>): Int {
+        val before = prefs(ctx).getStringSet(SLEPT, emptySet()).orEmpty().toMutableSet()
+        val changed = ShizukuBridge.withService(ctx) { svc ->
+            var n = 0
+            for (p in pkgs) {
+                if (before.any { it.startsWith("$p|") }) continue
+                val was = svc.getStandbyBucket(p)
+                if (PerfRules.bucketName(was) == null || was >= PerfRules.RARE) continue
+                if (svc.setStandbyBucket(p, "rare")) { before += "$p|$was"; n++ }
+            }
+            n
+        } ?: return -1
+        prefs(ctx).edit().putStringSet(SLEPT, before).apply()
+        return changed
+    }
+
+    /** Puts every sleeping app back at the level it had. Returns how many were restored, or -1 if the helper is not ready. */
+    fun wake(ctx: Context): Int {
+        val saved = prefs(ctx).getStringSet(SLEPT, emptySet()).orEmpty()
+        if (saved.isEmpty()) return 0
+        val left = saved.toMutableSet()
+        val done = ShizukuBridge.withService(ctx) { svc ->
+            var n = 0
+            for (e in saved) {
+                val p = e.substringBefore('|')
+                val level = PerfRules.bucketName(e.substringAfter('|').toIntOrNull() ?: -1) ?: "working_set"
+                if (svc.setStandbyBucket(p, level)) { left -= e; n++ }
+            }
+            n
+        } ?: return -1
+        prefs(ctx).edit().putStringSet(SLEPT, left).apply()
+        return done
+    }
+
+    // ---- Hungry apps (read only) ----
+    /** Data used while an app was not on screen over the last 7 days, plus how often it started background services. Best effort. */
+    fun hungry(ctx: Context): List<HungryApp> {
+        val now = System.currentTimeMillis()
+        val start = now - 7 * DAY
+        val perUid = HashMap<Int, Long>()
+        val nsm = ctx.getSystemService(Context.NETWORK_STATS_SERVICE) as NetworkStatsManager
+        for (type in listOf(ConnectivityManager.TYPE_WIFI, ConnectivityManager.TYPE_MOBILE)) runCatching {
+            val st = nsm.querySummary(type, null, start, now)
+            val b = NetworkStats.Bucket()
+            while (st.hasNextBucket()) {
+                st.getNextBucket(b)
+                if (b.state == NetworkStats.Bucket.STATE_DEFAULT) perUid[b.uid] = (perUid[b.uid] ?: 0L) + b.rxBytes + b.txBytes
+            }
+            st.close()
+        }
+        val starts = HashMap<String, Int>()
+        if (android.os.Build.VERSION.SDK_INT >= 29) runCatching {
+            val usm = ctx.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+            val ev = usm.queryEvents(start, now)
+            val e = UsageEvents.Event()
+            while (ev.hasNextEvent()) { ev.getNextEvent(e); if (e.eventType == FG_SERVICE_START) starts[e.packageName] = (starts[e.packageName] ?: 0) + 1 }
+        }
+        val prot = protectedSet(ctx)
+        val pm = ctx.packageManager
+        return pm.getInstalledApplications(0)
+            .filter { it.packageName != ctx.packageName && it.packageName !in prot && (it.flags and ApplicationInfo.FLAG_SYSTEM) == 0 && pm.getLaunchIntentForPackage(it.packageName) != null }
+            .map { HungryApp(it.packageName, it.loadLabel(pm).toString(), perUid[it.uid] ?: 0L, starts[it.packageName] ?: 0) }
+            .filter { it.backgroundBytes >= (5L shl 20) || it.serviceStarts >= 20 }
+            .sortedByDescending { it.backgroundBytes }
+            .take(8)
+    }
+}

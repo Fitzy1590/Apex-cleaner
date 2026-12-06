@@ -44,6 +44,10 @@ object AppSettings {
     fun instantMode(ctx: Context) = p(ctx).getBoolean("instant_mode", false)
     fun setInstantMode(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("instant_mode", on).apply()
 
+    /** Smoothness level: "normal", "snappy" or "instant". Older installs that had Instant Mode on read as "instant". */
+    fun smoothLevel(ctx: Context) = p(ctx).getString("smooth_level", if (instantMode(ctx)) "instant" else "normal").orEmpty()
+    fun setSmoothLevel(ctx: Context, v: String) = p(ctx).edit().putString("smooth_level", v).apply()
+
     /** Web page cleaner for browsers (needs the local certificate installed in Android). Off by default. */
     fun httpsCleaner(ctx: Context) = p(ctx).getBoolean("https_cleaner", false)
     fun setHttpsCleaner(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("https_cleaner", on).apply()

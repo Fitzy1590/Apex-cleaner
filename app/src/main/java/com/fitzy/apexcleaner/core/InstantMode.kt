@@ -19,10 +19,17 @@ object InstantModeRules {
 object InstantMode {
     private fun p(ctx: Context) = ctx.applicationContext.getSharedPreferences("instant_mode", Context.MODE_PRIVATE)
 
+    /** "normal", "snappy" (half-length animations) or "instant" (none). */
+    fun setLevel(ctx: Context, level: String): Boolean = when (level) {
+        "snappy" -> set(ctx, true, "0.5")
+        "instant" -> set(ctx, true, "0")
+        else -> set(ctx, false)
+    }
+
     fun isOn(ctx: Context) = AppSettings.instantMode(ctx)
 
     /** Returns true if it worked. Call off the main thread (talks to the helper). */
-    fun set(ctx: Context, on: Boolean): Boolean {
+    fun set(ctx: Context, on: Boolean, scale: String = "0"): Boolean {
         val ok = ShizukuBridge.withService(ctx) { svc ->
             if (on) {
                 val saved = p(ctx).edit()
@@ -30,13 +37,16 @@ object InstantMode {
                     if (!p(ctx).contains(k)) saved.putString(k, svc.getAnimScale(k))
                 }
                 saved.apply()
-                InstantModeRules.ANIM_KEYS.all { svc.setAnimScale(it, "0") }
+                InstantModeRules.ANIM_KEYS.all { svc.setAnimScale(it, scale) }
             } else {
                 InstantModeRules.ANIM_KEYS.all { svc.setAnimScale(it, InstantModeRules.restoreValue(p(ctx).getString(it, null))) }
                     .also { if (it) p(ctx).edit().clear().apply() }
             }
         } ?: false
-        if (ok) AppSettings.setInstantMode(ctx, on)
+        if (ok) {
+            AppSettings.setInstantMode(ctx, on)
+            AppSettings.setSmoothLevel(ctx, if (!on) "normal" else if (scale == "0") "instant" else "snappy")
+        }
         return ok
     }
 }

@@ -320,3 +320,13 @@ Build check PASSED (compile, lint, unit tests) after installing Android SDK 35 o
 - [x] Found: the Hagezi list address was dead (404), so that list never downloaded. Pointed it at the working Hagezi Pro (balanced) list instead of Pro++ (maker says Pro++ may block legit sites).
 - [ ] Not build-checked: this cloud machine cannot reach the Android build downloads. The GitHub build will check it.
 - [ ] Owner: after update, open Network Logs and tell me any site that is still blocked.
+
+## Performance options A-E (2026-12-06, owner voted A, B, C, D, E)
+- [x] A. Storage Health Guard: meter + "Free up space" on the phone Home tab (the low-space alert already existed).
+- [x] B. Sleepy Apps (Apps tab): apps unused 30+ days go to Android's "rarely used" level through the Shizuku helper. Never closed; protected, banking, system apps skipped; old levels saved and restored with "Wake". Helper now refuses clock/system/push apps itself too.
+- [x] C. Smoothness (Settings tab): Normal / Snappy (half-length animations) / Instant. Replaces the old Instant Mode switch; old speeds saved and restored.
+- [x] D. Hungry Apps report (Apps tab): read only, background data + background-service starts over 7 days; opens Android's own app settings. Needs usage access.
+- [x] E. Forgotten Apps finder (Storage tab): unused 60+ days, biggest first; Android asks you to confirm each removal. Added the "request delete packages" permission for this.
+- [ ] Not build-checked (cloud machine cannot reach the Android build downloads); the GitHub build checks it. 14 new unit checks in PerfRulesTest.
+- [ ] TV screens for A-E not built yet (phone only).
+- [ ] Real-device check: background-data numbers (Android may hide them on some phones), Sleepy Apps with the helper running.
