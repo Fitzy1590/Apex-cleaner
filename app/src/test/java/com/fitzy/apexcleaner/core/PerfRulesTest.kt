@@ -1,0 +1,48 @@
+package com.fitzy.apexcleaner.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PerfRulesTest {
+    private val day = 86_400_000L
+    private val now = 1_000 * day
+    private fun app(pkg: String, usedDaysAgo: Int?, installedDaysAgo: Int = 500, size: Long = 0, sys: Boolean = false) =
+        AppLite(pkg, pkg, if (usedDaysAgo == null) 0L else now - usedDaysAgo * day, now - installedDaysAgo * day, size, sys)
+
+    @Test fun storageLevels() {
+        assertEquals(StorageLevel.Good, PerfRules.storageLevel(15))
+        assertEquals(StorageLevel.Low, PerfRules.storageLevel(12))
+        assertEquals(StorageLevel.Critical, PerfRules.storageLevel(9))
+    }
+
+    @Test fun sleepyNeedsKnownLongIdleAndSkipsProtectedAndSystem() {
+        val apps = listOf(app("a.old", 45), app("a.recent", 5), app("a.unknown", null), app("a.system", 90, sys = true),
+            app("a.new", 45, installedDaysAgo = 10), app("a.guarded", 90))
+        assertEquals(listOf("a.old"), PerfRules.sleepy(apps, setOf("a.guarded"), now).map { it.pkg })
+    }
+
+    @Test fun forgottenIsBiggestFirstAndSixtyDays() {
+        val apps = listOf(app("a.small", 70, size = 10), app("a.big", 100, size = 500), app("a.fresh", 40, size = 900))
+        assertEquals(listOf("a.big", "a.small"), PerfRules.forgotten(apps, emptySet(), now).map { it.pkg })
+    }
+
+    @Test fun hungryLevels() {
+        assertEquals("High", PerfRules.hungryLevel(400L shl 20))
+        assertEquals("Medium", PerfRules.hungryLevel(100L shl 20))
+        assertEquals("Low", PerfRules.hungryLevel(1L shl 20))
+    }
+
+    @Test fun helperOnlyAcceptsPlainPackageNamesAndSafeLevels() {
+        assertTrue(PerfRules.isPackageName("com.example.app"))
+        assertFalse(PerfRules.isPackageName("com.example; reboot"))
+        assertFalse(PerfRules.isPackageName("../etc"))
+        assertFalse(PerfRules.allowedBuckets.containsKey("restricted"))
+        assertEquals("rare", PerfRules.bucketName(40)); assertNull(PerfRules.bucketName(45))
+        assertEquals(10, PerfRules.parseBucket("10\n")); assertEquals(-1, PerfRules.parseBucket("error"))
+    }
+
+    @Test fun snappyScaleIsAcceptedByTheHelper() = assertTrue(InstantModeRules.isValidScale("0.5"))
+}

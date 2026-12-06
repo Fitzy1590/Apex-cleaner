@@ -72,13 +72,13 @@ widevine.com license.widevine.com playready.microsoft.com
     /** Small built-in starter blocklist of well-known ad, tracker and smart-TV telemetry names. */
     private const val STARTER_BLOCKS = """
 doubleclick.net googlesyndication.com googleadservices.com adservice.google.com google-analytics.com
-googletagmanager.com googletagservices.com pagead2.googlesyndication.com
+googletagservices.com pagead2.googlesyndication.com
 adsrvr.org adnxs.com scorecardresearch.com taboola.com outbrain.com criteo.com criteo.net moatads.com
 amazon-adsystem.com advertising.com rubiconproject.com pubmatic.com openx.net casalemedia.com
 unityads.unity3d.com applovin.com ads.mopub.com mopub.com inmobi.com chartboost.com vungle.com ironsrc.com
 ads.tiktok.com analytics.tiktok.com ads.twitter.com analytics.twitter.com ads.linkedin.com
 ads.yahoo.com adtechus.com 2mdn.net serving-sys.com quantserve.com hotjar.com mixpanel.com
-branch.io app.adjust.com adjust.com appsflyer.com kochava.com flurry.com crashlytics.com
+app.adjust.com adjust.com appsflyer.com kochava.com flurry.com crashlytics.com
 samsungacr.com samsungads.com ad.samsungads.com log-config.samsungacr.com
 lgsmartad.com ad.lgsmartad.com lgtvsdp.com tvinteractive.tv
 adserver.yahoo.com gemini.yahoo.com beap.gemini.yahoo.com beap-bc.yahoo.com ads.yap.yahoo.com analytics.yahoo.com
@@ -87,17 +87,28 @@ adcolony.com smaato.net smaato.com adform.net 33across.com sharethrough.com inde
 media.net bidswitch.net contextweb.com smartadserver.com tapad.com krxd.net demdex.net everesttech.net yieldmo.com
 triplelift.com gumgum.com omnitagjs.com adsafeprotected.com doubleverify.com flashtalking.com moatpixel.com
 tpc.googlesyndication.com googleads.g.doubleclick.net securepubads.g.doubleclick.net pubads.g.doubleclick.net
-adcolony.net fyber.com tapjoy.com digitalturbine.com liftoff.io pangleglobal.com pangle.io bytedance.com ads.facebook.com
+adcolony.net fyber.com tapjoy.com digitalturbine.com liftoff.io pangleglobal.com pangle.io ads.facebook.com
 an.facebook.com audiencenetwork.com pixel.facebook.com
-adtrafficquality.google ep1.adtrafficquality.google ads.google.com admob.com googleads.com app-measurement.com
+adtrafficquality.google ep1.adtrafficquality.google admob.com googleads.com app-measurement.com
 applvn.com supersonicads.com ironsrc.mobi mintegral.com rayjump.com adsmoloco.com inner-active.mobi bidmachine.io
 startappservice.com pubnative.net tappx.com yandexadexchange.net an.yandex.ru ad.xiaomi.com ad.intl.xiaomi.com
+"""
+
+    /**
+     * Names the big public lists sometimes block but real sites and apps need: link openers/shorteners, page-loading helpers
+     * (tag manager, A/B testing, error reporting), CAPTCHAs and app push. They load unless YOU choose Block (owner report 2026-12-06: legit sites blocked).
+     */
+    private const val BREAKAGE_GUARD = """
+branch.io app.link bnc.lt t.co bit.ly lnkd.in amzn.to youtu.be page.link
+googletagmanager.com optimizely.com sentry.io newrelic.com segment.io segment.com
+recaptcha.net hcaptcha.com challenges.cloudflare.com onesignal.com ads.google.com
 """
 
     private fun words(s: String) = s.split(Regex("\\s+")).filter { it.contains('.') }
 
     val bankingDomains: List<String> get() = (words(BANKING) + words(BANKING_MORE) + words(BANKING_EXTRA)).distinct()
     val essentialDomains: List<String> get() = words(ESSENTIAL).distinct()
+    val breakageGuard: List<String> get() = words(BREAKAGE_GUARD).distinct()
     val starterBlocks: List<String> get() = words(STARTER_BLOCKS).distinct()
 
     /** Packages that bypass the tunnel completely, so their certificate pinning is never in play. */

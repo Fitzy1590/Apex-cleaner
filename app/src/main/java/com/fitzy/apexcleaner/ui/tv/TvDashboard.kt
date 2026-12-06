@@ -79,7 +79,7 @@ fun TvDashboard(
                 Text("Apex Cleaner", style = MaterialTheme.typography.displaySmall)
                 // Tabs switch instantly: plain conditional content, no animation (0 ms).
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.focusRestorer()) {
-                    listOf("Home", "Shield", "Storage", "Logs", "Settings").forEachIndexed { i, name ->
+                    listOf("Home", "Shield", "Storage", "Speed", "Logs", "Settings").forEachIndexed { i, name ->
                         TvButton(if (i == tab) "● $name" else name, { tab = i })
                     }
                 }
@@ -194,6 +194,9 @@ fun TvDashboard(
                     }
                 }
                 if (tab == 3) {
+                    tvPerfItems(state, onClean)
+                }
+                if (tab == 4) {
                     item {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.focusRestorer()) {
                             item { StatCard("Show", if (blockedOnly) "Blocked only" else "Everything", "Press to switch", onClick = { blockedOnly = !blockedOnly }) }
@@ -217,7 +220,7 @@ fun TvDashboard(
                         }
                     }
                 }
-                if (tab == 4) {
+                if (tab == 5) {
                     item { Text("Settings (press to change)", style = MaterialTheme.typography.titleLarge) }
                     item {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.focusRestorer()) {

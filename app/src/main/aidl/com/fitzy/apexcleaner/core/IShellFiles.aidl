@@ -24,4 +24,10 @@ interface IShellFiles {
 
     /** Blocks or allows "camera" or "microphone" only. Returns true if the phone accepted it. */
     boolean setSensorBlocked(String sensor, boolean blocked) = 7;
+
+    /** Android's activity level for one app: 10 active, 20 working set, 30 frequent, 40 rare, -1 unknown or refused. */
+    int getStandbyBucket(String pkg) = 8;
+
+    /** Sets "active", "working_set", "frequent" or "rare" only. Never closes the app. Refuses clock, system and push apps. */
+    boolean setStandbyBucket(String pkg, String bucket) = 9;
 }

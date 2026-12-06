@@ -44,6 +44,13 @@ class ShellFileService : IShellFiles.Stub() {
         return getSensorBlocked(sensor) == (if (blocked) 1 else 0)
     }
 
+    override fun getStandbyBucket(pkg: String): Int =
+        if (PerfRules.isPackageName(pkg)) PerfRules.parseBucket(run(arrayOf("am", "get-standby-bucket", pkg))) else -1
+
+    override fun setStandbyBucket(pkg: String, bucket: String): Boolean =
+        PerfRules.isPackageName(pkg) && pkg !in ProtectedApps.ALWAYS_PROTECTED && PerfRules.allowedBuckets.containsKey(bucket) &&
+            run(arrayOf("am", "set-standby-bucket", pkg, bucket)).isBlank()
+
     private fun run(cmd: Array<String>): String = runCatching {
         val p = ProcessBuilder(*cmd).redirectErrorStream(true).start()
         p.inputStream.bufferedReader().readText().also { p.waitFor() }

@@ -147,6 +147,7 @@ fun MobileDashboard(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
+                    item { StorageGuardCard(h.storageFreePct, h.storageFreeBytes, state.busy, onClean) }
                 }
                 }
                 if (tab == 1) {
@@ -201,6 +202,7 @@ fun MobileDashboard(
                 }
                 }
                 if (tab == 2) {
+                item { ForgottenAppsCard() }
                 if (!state.filesAccess) {
                     item {
                         Card(Modifier.fillMaxWidth()) {
@@ -254,12 +256,15 @@ fun MobileDashboard(
                 }
                 }
                 if (tab == 3) {
+                item { SleepyAppsCard(state.helper) }
+                item { HungryAppsCard() }
                 item { Text("Protected apps (never interrupted)", style = MaterialTheme.typography.titleMedium) }
                 items(state.apps, key = { it.pkg }) { AppRow(it, onToggleApp) }
                 }
                 if (tab == 4) {
                     item { Text("Settings", style = MaterialTheme.typography.titleLarge) }
                     item { SettingRow("Night clean at 3 AM", "Cleans while charging, over 80% battery, with the screen off for 30 minutes.", state.nightClean, onNightClean) }
+                    item { SmoothnessCard() }
                     item { InstantRows() }
                     item { ShieldToolsRows() }
                     item { SettingRow("Streaming priority", "While a video, music or game app is on screen, other apps share a small slice of the connection so the stream stays smooth. Streaming apps, banking and your protected apps are never slowed. Needs Usage Access and the shield switched on. Apps outside the limiter skip the ad shield.", state.limiter, onLimiter) }
@@ -383,23 +388,15 @@ private fun SettingRow(title: String, sub: String, on: Boolean, onChange: (Boole
     }
 }
 
-/** Instant Mode (needs the Shizuku helper) and the optional charge-limit chime. Both off until switched on. */
+/** Privacy Mode (needs the Shizuku helper) and the optional charge-limit chime. Both off until switched on. */
 @androidx.compose.runtime.Composable
 private fun InstantRows() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    var instant by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.fitzy.apexcleaner.core.AppSettings.instantMode(ctx)) }
     var chime by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.fitzy.apexcleaner.core.AppSettings.chargeChime(ctx)) }
     var privacy by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.fitzy.apexcleaner.core.PrivacyMode.isOn(ctx)) }
     var pnote by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
-    var note by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
     androidx.compose.foundation.layout.Column {
-        SettingRow("Instant Mode", "Turns phone animations off so apps open with no slide or fade. Needs the helper app running. Switch off to get your old feel back. Clocks and alarms are never touched. $note", instant) { on ->
-            scope.launch(kotlinx.coroutines.Dispatchers.Main) {
-                val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.fitzy.apexcleaner.core.InstantMode.set(ctx, on) }
-                if (ok) { instant = on; note = "" } else note = "Could not change it: start the helper app and allow it first."
-            }
-        }
         SettingRow("Privacy Mode", "Blocks the camera and microphone for every app in one tap. Calls, voice assistants and video chats will not hear or see you until you switch it off. Clocks and alarms are not affected. Needs Android 12 or newer and the helper app running. $pnote", privacy) { on ->
             scope.launch(kotlinx.coroutines.Dispatchers.Main) {
                 val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.fitzy.apexcleaner.core.PrivacyMode.set(ctx, on) }
