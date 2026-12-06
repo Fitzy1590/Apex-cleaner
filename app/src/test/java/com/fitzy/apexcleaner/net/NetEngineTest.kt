@@ -10,6 +10,16 @@ class NetEngineTest {
     @Test fun bankingListHasAtLeast284Names() = assertTrue(SafeLists.bankingDomains.size >= 284)
     @Test fun clockAndLicenceNamesAreEssential() = assertTrue(SafeLists.essentialDomains.containsAll(listOf("time.samsungcloudsolution.com", "license.widevine.com")))
 
+    @Test fun listsCannotBlockNamesRealSitesNeed() {
+        val e = FilterEngine.withDefaults(sequenceOf("branch.io", "sentry.io", "googletagmanager.com", "ads.example.com"))
+        assertEquals(FilterEngine.Verdict.ALLOW, e.decide("links.branch.io"))
+        assertEquals(FilterEngine.Verdict.ALLOW, e.decide("www.googletagmanager.com"))
+        assertEquals(FilterEngine.Verdict.BLOCK, e.decide("ads.example.com"))
+        assertTrue(!SafeLists.starterBlocks.contains("googletagmanager.com") && !SafeLists.starterBlocks.contains("branch.io"))
+        e.userDeny = DomainTrie().apply { add("sentry.io") }
+        assertEquals(FilterEngine.Verdict.BLOCK, e.decide("o1.sentry.io")) // your own Block still works
+    }
+
     @Test fun bucketPacesInsteadOfDropping() {
         var t = 0L
         val b = TokenBucket(1000, 1000) { t }

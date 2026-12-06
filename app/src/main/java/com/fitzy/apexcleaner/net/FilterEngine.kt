@@ -9,6 +9,8 @@ class FilterEngine(@Volatile var blocks: DomainTrie, private val safe: DomainTri
     @Volatile var userDeny: DomainTrie = DomainTrie()
     /** Piano/Tinypass paywall script names; filled only while the paywall reader is on. */
     @Volatile var paywallBlocks: DomainTrie = DomainTrie()
+    /** Names real sites need (see SafeLists.breakageGuard): lists cannot block them, only your own Block choice can. */
+    @Volatile var guard: DomainTrie = DomainTrie()
 
     /** Names your Allow choice or the banking/push/clock lists cover: no time rule or list may block them. */
     fun isProtected(domain: String) = userAllow.matches(domain) || safe.matches(domain)
@@ -17,6 +19,7 @@ class FilterEngine(@Volatile var blocks: DomainTrie, private val safe: DomainTri
         userAllow.matches(domain) -> Verdict.ALLOW
         safe.matches(domain) -> Verdict.SAFE_PASSTHROUGH
         userDeny.matches(domain) -> Verdict.BLOCK
+        guard.matches(domain) -> Verdict.ALLOW
         paywallBlocks.matches(domain) -> Verdict.BLOCK
         blocks.matches(domain) -> Verdict.BLOCK
         else -> Verdict.ALLOW
@@ -41,7 +44,7 @@ class FilterEngine(@Volatile var blocks: DomainTrie, private val safe: DomainTri
             SafeLists.starterBlocks.forEach(b::add)
             val s = DomainTrie()
             (SafeLists.bankingDomains + SafeLists.essentialDomains).forEach(s::add)
-            return FilterEngine(b, s)
+            return FilterEngine(b, s).also { e -> e.guard = DomainTrie().also { g -> SafeLists.breakageGuard.forEach(g::add) } }
         }
     }
 }

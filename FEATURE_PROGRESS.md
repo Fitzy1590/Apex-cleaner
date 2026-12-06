@@ -314,3 +314,9 @@ Build check PASSED (compile, lint, unit tests) after installing Android SDK 35 o
 - [x] Build check passed in this session (compile, lint, all unit tests).
 - [ ] Real-device check: open a few apps with banner ads and see if more stay empty; switch between apps quickly with Foreground boost on; start a big Play Store update and browse at the same time.
 - [ ] Limits: Android does not let any app (even with the helper) give the on-screen app more processor or memory; only network share and Instant Mode (animations off) can help. The AdGuard Mobile Ads list could not be test-downloaded from this cloud session.
+
+## Wrongly blocked sites fix (2026-12-06)
+- [x] "Don't block" guard list: link openers (Branch, t.co, bit.ly), page helpers (Google Tag Manager, Optimizely, Sentry, New Relic, Segment), CAPTCHAs and app push can no longer be blocked by any list. Only your own Block tap still blocks them. Removed Tag Manager, Branch, ads.google.com and bytedance.com from the built-in starter list.
+- [x] Found: the Hagezi list address was dead (404), so that list never downloaded. Pointed it at the working Hagezi Pro (balanced) list instead of Pro++ (maker says Pro++ may block legit sites).
+- [ ] Not build-checked: this cloud machine cannot reach the Android build downloads. The GitHub build will check it.
+- [ ] Owner: after update, open Network Logs and tell me any site that is still blocked.

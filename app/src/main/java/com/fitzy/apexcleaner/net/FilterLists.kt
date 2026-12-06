@@ -18,8 +18,9 @@ object FilterLists {
     val sources = mapOf(
         "stevenblack.txt" to "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts",
         "adguard.txt" to "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
-        // Aggressive extras: Hagezi Pro++ (ads, trackers, telemetry) and Peter Lowe's ad servers.
-        "hagezi_pro_plus.txt" to "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/hosts/pro.plus.txt",
+        // Hagezi Pro (balanced; the maker's recommended level) and Peter Lowe's ad servers. The old Pro++ address no longer exists,
+        // and Pro++ is documented as likely to block a few legitimate sites, so it is deliberately not used.
+        "hagezi_pro.txt" to "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro-onlydomains.txt",
         // OISD small and 1Hosts Lite: the same community lists Rethink DNS and AdGuard-style apps rely on, kept to the "few false alarms" editions.
         "oisd_small.txt" to "https://small.oisd.nl/domainswild2",
         "1hosts_lite.txt" to "https://raw.githubusercontent.com/badmojr/1Hosts/master/Lite/hosts.txt",
