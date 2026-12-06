@@ -328,5 +328,5 @@ Build check PASSED (compile, lint, unit tests) after installing Android SDK 35 o
 - [x] D. Hungry Apps report (Apps tab): read only, background data + background-service starts over 7 days; opens Android's own app settings. Needs usage access.
 - [x] E. Forgotten Apps finder (Storage tab): unused 60+ days, biggest first; Android asks you to confirm each removal. Added the "request delete packages" permission for this.
 - [ ] Not build-checked (cloud machine cannot reach the Android build downloads); the GitHub build checks it. 14 new unit checks in PerfRulesTest.
-- [ ] TV screens for A-E not built yet (phone only).
+- [x] TV: new "Speed" tab with all five tools (every card pressable, same violet focus border and 1.05x grow, list rows use focusRestorer). Logs and Settings tabs moved one place right.
 - [ ] Real-device check: background-data numbers (Android may hide them on some phones), Sleepy Apps with the helper running.
