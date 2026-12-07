@@ -1,6 +1,8 @@
 package com.fitzy.apexcleaner.ui.mobile
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.Switch
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -35,6 +39,7 @@ import com.fitzy.apexcleaner.core.HungryApp
 import com.fitzy.apexcleaner.core.InstantMode
 import com.fitzy.apexcleaner.core.PerfRules
 import com.fitzy.apexcleaner.core.PerfTools
+import com.fitzy.apexcleaner.core.ShizukuBridge
 import com.fitzy.apexcleaner.core.StorageLevel
 import com.fitzy.apexcleaner.core.formatBytes
 import com.fitzy.apexcleaner.ui.theme.Accent
@@ -79,6 +84,9 @@ fun SleepyAppsCard(helper: HelperState) {
     var apps by remember { mutableStateOf<List<AppLite>?>(null) }
     var sleeping by remember { mutableIntStateOf(PerfTools.sleepingCount(ctx)) }
     var note by remember { mutableStateOf("") }
+    var working by remember { mutableStateOf(false) }
+    var level by remember { mutableStateOf(AppSettings.sleepLevel(ctx)) }
+    var auto by remember { mutableStateOf(AppSettings.autoSleep(ctx)) }
     LaunchedEffect(usage) {
         if (usage) apps = withContext(Dispatchers.IO) {
             PerfRules.sleepy(PerfTools.installedApps(ctx, false), PerfTools.protectedSet(ctx), System.currentTimeMillis())
@@ -87,12 +95,24 @@ fun SleepyAppsCard(helper: HelperState) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Sleepy apps", style = MaterialTheme.typography.titleMedium)
-            Text("Apps you have not opened in 30+ days are set to Android's \"rarely used\" level, so they stop waking the phone. Nothing is closed. Alarms, widgets, media, banking and your protected apps are skipped. Some alerts from those apps may arrive later.", style = MaterialTheme.typography.bodySmall)
+            Text("Apps you have not opened in 30+ days are set to Android's \"rarely used\" level, so they stop waking the phone. Nothing is closed. Alarm, clock and timer apps, widgets, media, banking and your protected apps are always skipped. Some alerts from those apps may arrive later.", style = MaterialTheme.typography.bodySmall)
             if (!usage) {
                 UsageAccessButton()
             } else if (helper != HelperState.Ready) {
                 Text("Needs the helper app running (see Storage tab).", style = MaterialTheme.typography.bodySmall)
             } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = level == "rare", onClick = { level = "rare"; AppSettings.setSleepLevel(ctx, "rare") }, label = { Text("Gentle") }, modifier = Modifier.heightIn(min = 44.dp))
+                    FilterChip(selected = level == "restricted", onClick = { level = "restricted"; AppSettings.setSleepLevel(ctx, "restricted") }, label = { Text("Deep") }, modifier = Modifier.heightIn(min = 44.dp))
+                }
+                Text(if (level == "restricted") "Deep: Android stops these apps running jobs or alarms in the background until you open them. Frees the most memory over time. Their alerts may stop until opened. Wake puts them back." else "Gentle: Android lets these apps run less often. Alerts may arrive a little later.", style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Sleep automatically every week", style = MaterialTheme.typography.titleSmall)
+                        Text("Only while charging and idle. Same safety rules.", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(checked = auto, onCheckedChange = { auto = it; AppSettings.setAutoSleep(ctx, it); com.fitzy.apexcleaner.core.PowerPolicy.setAutoSleep(ctx, it) })
+                }
                 val list = apps
                 if (list == null) Text("Checking…")
                 else {
@@ -100,20 +120,22 @@ fun SleepyAppsCard(helper: HelperState) {
                     if (list.size > 6) Text("and ${list.size - 6} more", style = MaterialTheme.typography.bodySmall)
                     if (list.isEmpty()) Text("No apps qualify right now.")
                     else Button(onClick = {
+                        working = true; note = "Working. This can take a minute or two for many apps."
                         scope.launch(Dispatchers.Main) {
-                            val n = withContext(Dispatchers.IO) { PerfTools.sleep(ctx, list.map { it.pkg }) }
-                            sleeping = PerfTools.sleepingCount(ctx)
-                            note = if (n < 0) "The helper did not answer. Nothing was changed." else "$n app(s) put to sleep."
+                            val n = withContext(Dispatchers.IO) { PerfTools.sleep(ctx, list.map { it.pkg }, level) }
+                            sleeping = PerfTools.sleepingCount(ctx); working = false
+                            note = if (n < 0) "Could not put apps to sleep. ${ShizukuBridge.lastFailure} Nothing was changed." else "$n of ${list.size} app(s) put to sleep. The rest were already resting or Android refused them."
                         }
-                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Put ${list.size} apps to sleep") }
+                    }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text(if (working) "Working…" else if (level == "restricted") "Put ${list.size} apps into deep sleep" else "Put ${list.size} apps to sleep") }
                 }
                 if (sleeping > 0) OutlinedButton(onClick = {
+                    working = true
                     scope.launch(Dispatchers.Main) {
                         val n = withContext(Dispatchers.IO) { PerfTools.wake(ctx) }
-                        sleeping = PerfTools.sleepingCount(ctx)
-                        note = if (n < 0) "The helper did not answer. Nothing was changed." else "$n app(s) woken up."
+                        sleeping = PerfTools.sleepingCount(ctx); working = false
+                        note = if (n < 0) "Could not wake apps. ${ShizukuBridge.lastFailure} Nothing was changed." else "$n app(s) woken up."
                     }
-                }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Wake $sleeping sleeping apps") }
+                }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Wake $sleeping sleeping apps") }
             }
             if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall)
         }
@@ -209,6 +231,110 @@ fun ForgottenAppsCard() {
                     }
                 }
             }
+        }
+    }
+}
+
+/** Biggest files on internal storage (not the SD card). You tick files, confirm, and only then are they deleted. */
+@Composable
+fun LargestFilesCard(filesAccess: Boolean, onGrantFiles: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val root = remember { android.os.Environment.getExternalStorageDirectory() }
+    var files by remember { mutableStateOf<List<com.fitzy.apexcleaner.core.BigFile>?>(null) }
+    var scanning by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf(setOf<String>()) }
+    var confirm by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf(PerfRules.FileFilter.All) }
+    val shown = remember(files, filter) { files?.let { PerfRules.filterBig(it, filter, root.path, System.currentTimeMillis()).take(com.fitzy.apexcleaner.core.LargestFiles.DEFAULT_LIMIT) } }
+    val chosen = shown.orEmpty().filter { it.path in picked }
+    if (confirm) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { confirm = false },
+        title = { Text("Delete ${chosen.size} file(s)?") },
+        text = { Text("This frees ${formatBytes(chosen.sumOf { it.sizeBytes })} and cannot be undone. Files are removed for good, not moved to a bin.\n\n" + chosen.take(5).joinToString("\n") { it.name } + if (chosen.size > 5) "\nand ${chosen.size - 5} more" else "") },
+        confirmButton = {
+            Button(onClick = {
+                confirm = false; scanning = true
+                scope.launch(Dispatchers.Main) {
+                    val (n, bytes) = withContext(Dispatchers.IO) { com.fitzy.apexcleaner.core.LargestFiles.delete(root, chosen) }
+                    note = "Deleted $n file(s), freed ${formatBytes(bytes)}." + if (n < chosen.size) " ${chosen.size - n} could not be removed." else ""
+                    files = withContext(Dispatchers.IO) { com.fitzy.apexcleaner.core.LargestFiles.scan(root, limit = 300) }
+                    picked = emptySet(); scanning = false
+                }
+            }, colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Bad), modifier = Modifier.heightIn(min = 44.dp)) { Text("Delete") }
+        },
+        dismissButton = { OutlinedButton(onClick = { confirm = false }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Keep them") } },
+    )
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Largest files", style = MaterialTheme.typography.titleMedium)
+            Text("Finds the biggest files in your phone's own storage (not the SD card), over 20 MB. You choose what goes. Nothing is deleted until you confirm. App settings, logins, chat backups and other apps' private folders are never listed.", style = MaterialTheme.typography.bodySmall)
+            if (!filesAccess) {
+                Button(onClick = onGrantFiles, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Allow file access to scan") }
+            } else {
+                Button(onClick = {
+                    scanning = true; note = ""
+                    scope.launch(Dispatchers.Main) { files = withContext(Dispatchers.IO) { com.fitzy.apexcleaner.core.LargestFiles.scan(root, limit = 300) }; picked = emptySet(); scanning = false }
+                }, enabled = !scanning, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text(if (scanning) "Working…" else if (files == null) "Scan for big files" else "Scan again") }
+                if (files != null) Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(PerfRules.FileFilter.All to "All", PerfRules.FileFilter.Videos to "Videos", PerfRules.FileFilter.Downloads to "Downloads", PerfRules.FileFilter.Old to "Old (1 year+)").forEach { (f, label) ->
+                        FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(label) }, modifier = Modifier.heightIn(min = 44.dp))
+                    }
+                }
+                val l = shown
+                if (l != null && l.isEmpty()) Text("No matching files over 20 MB.")
+                l?.forEach { f ->
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { picked = if (f.path in picked) picked - f.path else picked + f.path }, verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Checkbox(checked = f.path in picked, onCheckedChange = { picked = if (it) picked + f.path else picked - f.path })
+                        Column(Modifier.weight(1f)) {
+                            Text(f.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text(f.folder.removePrefix(root.path).ifEmpty { "/" } + " · " + java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(f.modifiedMs)), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        }
+                        Text(formatBytes(f.sizeBytes), fontFamily = com.fitzy.apexcleaner.ui.theme.NumberFont, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                if (chosen.isNotEmpty()) Button(onClick = { confirm = true }, enabled = !scanning, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Delete ${chosen.size} selected (${formatBytes(chosen.sumOf { it.sizeBytes })})") }
+            }
+            if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+
+/** Read-only: which apps hold the most memory right now. Apex never closes anything; you decide on Android's own app page. */
+@Composable
+fun MemoryHogsCard(helper: HelperState) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var hogs by remember { mutableStateOf<List<com.fitzy.apexcleaner.core.HogApp>?>(null) }
+    var working by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf("") }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Memory hogs right now", style = MaterialTheme.typography.titleMedium)
+            Text("The apps holding the most memory at this moment. Apex never closes anything: tap Open to decide in Android's own app page.", style = MaterialTheme.typography.bodySmall)
+            if (helper != HelperState.Ready) Text("Needs the helper app running (see Storage tab).", style = MaterialTheme.typography.bodySmall)
+            else {
+                Button(onClick = {
+                    working = true; note = ""
+                    scope.launch(Dispatchers.Main) {
+                        hogs = withContext(Dispatchers.IO) { PerfTools.memoryHogs(ctx) }
+                        working = false
+                        if (hogs == null) note = "Could not read memory use. ${ShizukuBridge.lastFailure}"
+                    }
+                }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text(if (working) "Checking…" else if (hogs == null) "Check memory use" else "Check again") }
+                hogs?.forEach { h ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(h.label, style = MaterialTheme.typography.titleSmall)
+                            Text(formatBytes(h.kb * 1024), style = MaterialTheme.typography.bodySmall, fontFamily = com.fitzy.apexcleaner.ui.theme.NumberFont)
+                        }
+                        OutlinedButton(onClick = { PerfTools.openAppSettings(ctx, h.pkg) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Open") }
+                    }
+                }
+                if (hogs?.isEmpty() == true) Text("No big user apps are running.")
+            }
+            if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

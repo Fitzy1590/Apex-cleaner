@@ -207,6 +207,10 @@ fun MobileDashboard(
                 }
                 }
                 if (tab == 2) {
+                item { LargestFilesCard(state.filesAccess, onGrantFiles) }
+                item { DuplicatesCard(state.filesAccess, onGrantFiles) }
+                item { SweepCard("Chat app media", "Photos, videos and voice notes you received in WhatsApp and Telegram, older than 60 days. Things you sent, chat history and backups are never listed.", com.fitzy.apexcleaner.core.MediaSweep.chatKinds, state.filesAccess, onGrantFiles) }
+                item { SweepCard("Screenshots and screen recordings", "Older than 30 days.", com.fitzy.apexcleaner.core.MediaSweep.captureKinds, state.filesAccess, onGrantFiles) }
                 item { ForgottenAppsCard() }
                 if (!state.filesAccess) {
                     item {
@@ -261,6 +265,7 @@ fun MobileDashboard(
                 }
                 }
                 if (tab == 3) {
+                item { MemoryHogsCard(state.helper) }
                 item { SleepyAppsCard(state.helper) }
                 item { HungryAppsCard() }
                 item { Text("Protected apps (never interrupted)", style = MaterialTheme.typography.titleMedium) }

@@ -57,4 +57,13 @@ class OtherAppCacheGuardTest {
         assertFalse(ShellFileService.isCacheFile("/storage/emulated/0/Android/data/com.a/cache"))
         assertFalse(ShellFileService.isCacheFile("/storage/emulated/0/Pictures/a/cache/x.tmp"))
     }
+
+    @Test fun chosenFilesBlockAndroidFolderAndChatBackups() {
+        val root = File(System.getProperty("java.io.tmpdir"), "apex_pg_root").apply { mkdirs() }.canonicalFile
+        fun f(rel: String) = File(root, rel).also { it.parentFile.mkdirs(); it.writeBytes(ByteArray(4)) }
+        assertTrue(PathGuard.mayDeleteChosenFile(f("Movies/trip.mp4"), root))
+        assertFalse(PathGuard.mayDeleteChosenFile(f("Android/data/com.a/files/x.bin"), root))
+        assertFalse(PathGuard.mayDeleteChosenFile(f("WhatsApp/Databases/msgstore.db.crypt14"), root))
+        assertFalse(PathGuard.mayDeleteChosenFile(f("Download/passwords.txt"), root))
+    }
 }

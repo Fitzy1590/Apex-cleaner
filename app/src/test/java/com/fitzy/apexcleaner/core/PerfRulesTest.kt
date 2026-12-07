@@ -39,8 +39,10 @@ class PerfRulesTest {
         assertTrue(PerfRules.isPackageName("com.example.app"))
         assertFalse(PerfRules.isPackageName("com.example; reboot"))
         assertFalse(PerfRules.isPackageName("../etc"))
-        assertFalse(PerfRules.allowedBuckets.containsKey("restricted"))
-        assertEquals("rare", PerfRules.bucketName(40)); assertNull(PerfRules.bucketName(45))
+        // Deep sleep (Restricted) was added on the owner's vote 2026-12-07; nothing stronger or odder is accepted.
+        assertTrue(PerfRules.allowedBuckets.containsKey("restricted"))
+        assertFalse(PerfRules.allowedBuckets.containsKey("never")); assertFalse(PerfRules.allowedBuckets.containsKey("exempted"))
+        assertEquals("rare", PerfRules.bucketName(40)); assertEquals("restricted", PerfRules.bucketName(45)); assertNull(PerfRules.bucketName(50))
         assertEquals(10, PerfRules.parseBucket("10\n")); assertEquals(-1, PerfRules.parseBucket("error"))
     }
 

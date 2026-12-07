@@ -30,4 +30,7 @@ interface IShellFiles {
 
     /** Sets "active", "working_set", "frequent" or "rare" only. Never closes the app. Refuses clock, system and push apps. */
     boolean setStandbyBucket(String pkg, String bucket) = 9;
+
+    /** "kb<TAB>process" lines from the phone's memory report, biggest first (read only). */
+    String[] memoryByProcess() = 10;
 }

@@ -49,6 +49,15 @@ object PowerPolicy {
             .enqueueUniquePeriodicWork("light_check", ExistingPeriodicWorkPolicy.KEEP, req)
     }
 
+    fun setAutoSleep(ctx: Context, on: Boolean) {
+        val wm = WorkManager.getInstance(ctx)
+        if (!on) { wm.cancelUniqueWork("auto_sleep"); return }
+        val req = PeriodicWorkRequestBuilder<AutoSleepWorker>(7, TimeUnit.DAYS)
+            .setConstraints(Constraints.Builder().setRequiresCharging(true).setRequiresDeviceIdle(true).build())
+            .build()
+        wm.enqueueUniquePeriodicWork("auto_sleep", ExistingPeriodicWorkPolicy.KEEP, req)
+    }
+
     fun cancelDeepClean(ctx: Context) { WorkManager.getInstance(ctx).cancelUniqueWork("deep_clean") }
 
     /** Deep clean: only while charging and the phone is idle, so it never causes lag or drain. */

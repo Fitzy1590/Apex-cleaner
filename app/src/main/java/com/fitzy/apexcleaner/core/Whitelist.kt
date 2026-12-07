@@ -58,6 +58,9 @@ class ProtectedApps(private val context: Context, private val store: WhitelistSt
                 0,
             ).forEach { out += it.packageName }
         }
+        // Alarm, timer and clock apps (owner rule 2026-12-07): anything that answers Android's alarm requests.
+        listOf("android.intent.action.SET_ALARM", "android.intent.action.SHOW_ALARMS", "android.intent.action.SET_TIMER", "android.intent.action.SHOW_TIMERS")
+            .forEach { a -> runCatching { pm.queryIntentActivities(Intent(a), PackageManager.MATCH_ALL).forEach { out += it.activityInfo.packageName } } }
         out += ALWAYS_PROTECTED.filter { runCatching { pm.getPackageInfo(it, 0) }.isSuccess }
         return out
     }

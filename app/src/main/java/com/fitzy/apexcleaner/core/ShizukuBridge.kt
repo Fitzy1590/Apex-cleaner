@@ -41,9 +41,13 @@ object ShizukuBridge {
     private fun isInstalled(ctx: Context) =
         runCatching { ctx.packageManager.getPackageInfo(HELPER_PACKAGE, 0); true }.getOrDefault(false)
 
-    /** Connects to the helper, runs [block], then disconnects. Returns null if it could not connect in time. */
+    /** Plain-words reason the last [withService] call returned null; empty after a success. */
+    @Volatile var lastFailure: String = ""
+
+    /** Connects to the helper, runs [block], then disconnects. Returns null if it could not connect in time or the helper stopped; see [lastFailure]. */
     fun <T> withService(ctx: Context, block: (IShellFiles) -> T): T? {
-        if (!isReady(ctx)) return null
+        lastFailure = ""
+        if (!isReady(ctx)) { lastFailure = "The helper app is not running or has not been allowed."; return null }
         val latch = CountDownLatch(1)
         var service: IShellFiles? = null
         val conn = object : ServiceConnection {
@@ -54,11 +58,13 @@ object ShizukuBridge {
             override fun onServiceDisconnected(name: ComponentName) {}
         }
         val args = Shizuku.UserServiceArgs(ComponentName(ctx.packageName, ShellFileService::class.java.name))
-            .daemon(false).processNameSuffix("files").version(3)
+            .daemon(false).processNameSuffix("files").version(4)
         return try {
             Shizuku.bindUserService(args, conn)
-            if (!latch.await(6, TimeUnit.SECONDS)) null else service?.let(block)
-        } catch (_: Exception) {
+            if (!latch.await(15, TimeUnit.SECONDS)) { lastFailure = "The helper took too long to start. Open the helper app and try again."; null }
+            else service?.let(block) ?: run { lastFailure = "The helper started but did not respond."; null }
+        } catch (e: Exception) {
+            lastFailure = "The helper stopped partway (${e.javaClass.simpleName})."
             null
         } finally {
             runCatching { Shizuku.unbindUserService(args, conn, true) }

@@ -67,6 +67,52 @@ object PathGuard {
         return file.extension.lowercase() !in protectedDataExtensions
     }
 
+    /**
+     * A single file the owner picked by hand in "Largest files" and then confirmed. Only for internal storage [root].
+     * Never inside Android/ (other apps' data), never app settings, databases, logins, keys or chat backups,
+     * and never through a link that leads outside [root]. Photos, videos and downloads are allowed because the owner chose them.
+     */
+    fun mayDeleteChosenFile(file: File, root: File): Boolean {
+        if (!file.isFile) return false
+        val real = runCatching { file.canonicalFile }.getOrNull() ?: return false
+        val base = runCatching { root.canonicalFile }.getOrNull() ?: return false
+        if (real.path != file.absoluteFile.normalize().path) return false // a link or ".." trick
+        if (!real.path.startsWith(base.path + File.separator)) return false
+        val rel = real.path.removePrefix(base.path + File.separator).lowercase().replace('\\', '/')
+        val segments = rel.split('/')
+        if (segments.first() == "android") return false
+        if (segments.any { it in chosenFileBlockedSegments }) return false
+        val name = file.name.lowercase()
+        if (deniedNameParts.any { name.contains(it) }) return false
+        return file.extension.lowercase() !in protectedDataExtensions
+    }
+
+    /**
+     * A file inside one of the named sweep folders (old chat media, old screenshots and recordings), listed by the app and
+     * confirmed by the owner. Allows Android/media for chat apps only. Never sent items, private or hidden status folders,
+     * databases, backups, chat-history or settings-like files, and never through links.
+     */
+    fun maySweepFile(file: File, root: File, folders: List<String>): Boolean {
+        if (!file.isFile) return false
+        val real = runCatching { file.canonicalFile }.getOrNull() ?: return false
+        val base = runCatching { root.canonicalFile }.getOrNull() ?: return false
+        if (real.path != file.absoluteFile.normalize().path) return false
+        val inside = folders.any { f ->
+            val dir = runCatching { File(base, f).canonicalFile }.getOrNull() ?: return@any false
+            real.path.startsWith(dir.path + File.separator)
+        }
+        if (!inside) return false
+        val segments = real.path.removePrefix(base.path + File.separator).lowercase().replace('\\', '/').split('/')
+        if (segments.any { it in sweepBlockedSegments || it.startsWith(".") }) return false
+        return file.extension.lowercase() !in protectedDataExtensions
+    }
+
+    private val sweepBlockedSegments = setOf("sent", "private", "databases", "backups", "shared_prefs")
+
+    private val chosenFileBlockedSegments = setOf(
+        "shared_prefs", "databases", "no_backup", "app_webview", "accounts", "keystore", "credentials", "cookies", "backups",
+    )
+
     private fun hasProtectedName(file: File): Boolean {
         val name = file.name.lowercase()
         return deniedNameParts.any { name.contains(it) }
