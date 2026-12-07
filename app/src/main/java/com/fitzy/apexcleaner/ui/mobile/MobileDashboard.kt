@@ -263,10 +263,12 @@ fun MobileDashboard(
                 }
                 if (tab == 4) {
                     item { Text("Settings", style = MaterialTheme.typography.titleLarge) }
+                    item { SectionLabel("Cleaning and speed") }
                     item { SettingRow("Night clean at 3 AM", "Cleans while charging, over 80% battery, with the screen off for 30 minutes.", state.nightClean, onNightClean) }
                     item { SmoothnessCard() }
                     item { InstantRows() }
                     item { ShieldToolsRows() }
+                    item { SectionLabel("Network and ad shield") }
                     item { SettingRow("Streaming priority", "While a video, music or game app is on screen, other apps share a small slice of the connection so the stream stays smooth. Streaming apps, banking and your protected apps are never slowed. Needs Usage Access and the shield switched on. Apps outside the limiter skip the ad shield.", state.limiter, onLimiter) }
                     item {
                         val c = androidx.compose.ui.platform.LocalContext.current
@@ -303,6 +305,7 @@ fun MobileDashboard(
                             }
                         }
                     }
+                    item { SectionLabel("Battery and about") }
                     item {
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -373,6 +376,12 @@ internal fun helperButton(h: HelperState) = when (h) {
     HelperState.NotRunning -> "Open the helper app"
     HelperState.NeedsPermission -> "Allow deeper clean"
     HelperState.Ready -> null
+}
+
+/** Small accent heading that groups the long Settings list. */
+@Composable
+private fun SectionLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.labelLarge, color = Accent, modifier = Modifier.padding(top = 12.dp, start = 4.dp))
 }
 
 @Composable

@@ -330,3 +330,10 @@ Build check PASSED (compile, lint, unit tests) after installing Android SDK 35 o
 - [ ] Not build-checked (cloud machine cannot reach the Android build downloads); the GitHub build checks it. 14 new unit checks in PerfRulesTest.
 - [x] TV: new "Speed" tab with all five tools (every card pressable, same violet focus border and 1.05x grow, list rows use focusRestorer). Logs and Settings tabs moved one place right.
 - [ ] Real-device check: background-data numbers (Android may hide them on some phones), Sleepy Apps with the helper running.
+
+## Look and feel polish, step 1 (2026-12-07): VOTE PENDING
+- [x] Phone theme: deeper dark surfaces, clearer text greys, rounder cards and buttons (one shape family). Settings tab now has three headings: Cleaning and speed, Network and ad shield, Battery and about.
+- [x] Voting page with mock screens: `docs/apex-design-vote.html` (3 looks, bottom-bar icons, lettering, TV match).
+- [ ] Owner votes: look A/B/C, icons yes/no, lettering, TV match. Then colours, icons and fonts are applied to the pick.
+- [x] Safety review of 12-06 work by reading: all deletes still go through PathGuard or cache-only checks; nothing force-stops apps; only the Quick Settings tile and Shizuku provider are exported and both are permission-guarded. No problems found.
+- [ ] Not build-checked (cloud cannot reach Maven Central); the GitHub build checks it.
