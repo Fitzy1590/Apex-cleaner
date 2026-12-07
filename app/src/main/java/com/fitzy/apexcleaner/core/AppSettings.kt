@@ -6,6 +6,14 @@ import android.content.Context
 object AppSettings {
     private fun p(ctx: Context) = ctx.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
+    /** Weekly automatic sleep for long-unused apps. Off until switched on; runs only while charging and idle. */
+    fun autoSleep(ctx: Context) = p(ctx).getBoolean("auto_sleep", false)
+    fun setAutoSleep(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("auto_sleep", on).apply()
+
+    /** "rare" (gentle) or "restricted" (deep). */
+    fun sleepLevel(ctx: Context) = p(ctx).getString("sleep_level", "rare")?.takeIf { it == "rare" || it == "restricted" } ?: "rare"
+    fun setSleepLevel(ctx: Context, level: String) = p(ctx).edit().putString("sleep_level", level).apply()
+
     fun nightClean(ctx: Context) = p(ctx).getBoolean("night_clean", true)
     fun setNightClean(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("night_clean", on).apply()
 

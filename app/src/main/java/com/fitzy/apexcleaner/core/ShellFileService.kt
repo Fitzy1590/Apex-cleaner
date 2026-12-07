@@ -48,8 +48,11 @@ class ShellFileService : IShellFiles.Stub() {
         if (PerfRules.isPackageName(pkg)) PerfRules.parseBucket(run(arrayOf("am", "get-standby-bucket", pkg))) else -1
 
     override fun setStandbyBucket(pkg: String, bucket: String): Boolean =
-        PerfRules.isPackageName(pkg) && pkg !in ProtectedApps.ALWAYS_PROTECTED && PerfRules.allowedBuckets.containsKey(bucket) &&
+        PerfRules.isPackageName(pkg) && pkg !in ProtectedApps.ALWAYS_PROTECTED && !PerfRules.looksLikeAlarmApp(pkg) && PerfRules.allowedBuckets.containsKey(bucket) &&
             run(arrayOf("am", "set-standby-bucket", pkg, bucket)).isBlank()
+
+    override fun memoryByProcess(): Array<String> =
+        PerfRules.parseMeminfo(run(arrayOf("dumpsys", "meminfo"))).take(80).map { "${it.kb}\t${it.process}" }.toTypedArray()
 
     private fun run(cmd: Array<String>): String = runCatching {
         val p = ProcessBuilder(*cmd).redirectErrorStream(true).start()

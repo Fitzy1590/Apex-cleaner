@@ -29,3 +29,14 @@ class DeepCleanWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(
         return Result.success()
     }
 }
+
+/** Weekly sleep for long-unused apps. Runs only while charging and idle, only if switched on, never closes anything. One try per week: no retry loops. */
+class AutoSleepWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result {
+        val c = applicationContext
+        if (!AppSettings.autoSleep(c) || PowerPolicy.isPaused(c) || !PerfTools.usageGranted(c)) return Result.success()
+        val apps = PerfRules.sleepy(PerfTools.installedApps(c, false), PerfTools.protectedSet(c), System.currentTimeMillis())
+        if (apps.isNotEmpty()) PerfTools.sleep(c, apps.map { it.pkg }, AppSettings.sleepLevel(c))
+        return Result.success()
+    }
+}

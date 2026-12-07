@@ -14,6 +14,7 @@ import android.os.Process
 import android.os.storage.StorageManager
 import android.provider.Settings
 
+data class HogApp(val pkg: String, val label: String, val kb: Long)
 data class HungryApp(val pkg: String, val label: String, val backgroundBytes: Long, val serviceStarts: Int)
 
 /**
@@ -81,16 +82,20 @@ object PerfTools {
      * (see [ShizukuBridge.lastFailure]). Progress is saved after every app, so a stop partway never loses track of what changed.
      * Call off the main thread.
      */
-    fun sleep(ctx: Context, pkgs: List<String>): Int {
+    fun sleep(ctx: Context, pkgs: List<String>, level: String = "rare"): Int {
         val before = prefs(ctx).getStringSet(SLEPT, emptySet()).orEmpty().toMutableSet()
+        val target = PerfRules.allowedBuckets[level]?.takeIf { it >= PerfRules.RARE } ?: return -1
+        // Defence in depth: protected apps (alarms, clocks, launchers, listeners, widgets, media, banking, whitelist) are dropped here too.
+        val prot = protectedSet(ctx)
+        val list = pkgs.filter { it !in prot && !PerfRules.looksLikeAlarmApp(it) }
         return ShizukuBridge.withService(ctx) { svc ->
             var n = 0
-            for (p in pkgs) {
+            for (p in list) {
                 if (before.any { it.startsWith("$p|") }) continue
                 val ok = runCatching {
                     val was = svc.getStandbyBucket(p)
-                    if (PerfRules.bucketName(was) == null || was >= PerfRules.RARE) false
-                    else if (svc.setStandbyBucket(p, "rare")) { before += "$p|$was"; prefs(ctx).edit().putStringSet(SLEPT, before.toSet()).apply(); true }
+                    if (PerfRules.bucketName(was) == null || was >= target) false
+                    else if (svc.setStandbyBucket(p, level)) { before += "$p|$was"; prefs(ctx).edit().putStringSet(SLEPT, before.toSet()).apply(); true }
                     else false
                 }.getOrDefault(false)
                 if (ok) n++
@@ -113,6 +118,20 @@ object PerfTools {
             }
             n
         } ?: -1
+    }
+
+    // ---- Memory hogs (read only) ----
+    /** Biggest memory users right now (other than system apps and this one). Needs the helper. Returns null if it could not ask. Call off the main thread. */
+    fun memoryHogs(ctx: Context): List<HogApp>? {
+        val lines = ShizukuBridge.withService(ctx) { it.memoryByProcess() } ?: return null
+        val procs = lines.mapNotNull { l -> l.substringBefore('\t').toLongOrNull()?.let { PerfRules.ProcMem(l.substringAfter('\t'), it) } }
+        val pm = ctx.packageManager
+        return PerfRules.memoryByApp(procs).mapNotNull { (pkg, kb) ->
+            if (pkg == ctx.packageName) return@mapNotNull null
+            val ai = runCatching { pm.getApplicationInfo(pkg, 0) }.getOrNull() ?: return@mapNotNull null
+            if ((ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0 || pm.getLaunchIntentForPackage(pkg) == null) return@mapNotNull null
+            HogApp(pkg, ai.loadLabel(pm).toString(), kb)
+        }.take(12)
     }
 
     // ---- Hungry apps (read only) ----
