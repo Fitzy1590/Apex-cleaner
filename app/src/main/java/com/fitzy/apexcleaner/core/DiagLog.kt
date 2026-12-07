@@ -42,7 +42,7 @@ object DiagLog {
         val info = runCatching { c.packageManager.getPackageInfo(c.packageName, 0) }.getOrNull()
         val text = buildString {
             appendLine("Apex Cleaner diagnostics, ${Date()}")
-            appendLine("App ${info?.versionName} (${info?.longVersionCode})")
+            appendLine("App ${info?.versionName}")
             appendLine("Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}")
             appendLine("Helper ready: ${runCatching { ShizukuBridge.isReady(c) }.getOrDefault(false)}")
             appendLine("Last helper failure: ${sanitize(ShizukuBridge.lastFailure)}")
