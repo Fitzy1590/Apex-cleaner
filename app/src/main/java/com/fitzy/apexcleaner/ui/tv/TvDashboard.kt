@@ -44,11 +44,11 @@ import com.fitzy.apexcleaner.ui.mobile.helperButton
 import com.fitzy.apexcleaner.ui.mobile.helperExplain
 import com.fitzy.apexcleaner.core.formatBytes
 import com.fitzy.apexcleaner.ui.UiState
-import com.fitzy.apexcleaner.ui.theme.TvViolet
-import com.fitzy.apexcleaner.ui.theme.TvObsidian
+import com.fitzy.apexcleaner.ui.theme.TvAccent
+import com.fitzy.apexcleaner.ui.theme.TvBackground
 
 /** Every focusable thing grows at least 5% AND gets a 3dp accent border (spec: >=1.03x or >=2dp). */
-private val FocusBorder = Border(BorderStroke(3.dp, TvViolet), shape = RoundedCornerShape(12.dp))
+private val FocusBorder = Border(BorderStroke(3.dp, TvAccent), shape = RoundedCornerShape(12.dp))
 private const val FocusScale = 1.05f
 
 @Composable
@@ -69,7 +69,7 @@ fun TvDashboard(
     onLimiter: (Boolean) -> Unit,
     onClearLog: () -> Unit = {},
 ) {
-    MaterialTheme(colorScheme = darkColorScheme(primary = TvViolet, background = TvObsidian, surface = TvObsidian)) {
+    MaterialTheme(colorScheme = darkColorScheme(primary = TvAccent, background = TvBackground, surface = TvBackground)) {
         Surface(Modifier.fillMaxSize()) {
             val firstFocus = remember { FocusRequester() }
             var tab by rememberSaveable { mutableIntStateOf(0) }

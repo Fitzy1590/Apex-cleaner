@@ -41,12 +41,12 @@ import com.fitzy.apexcleaner.core.StorageLevel
 import com.fitzy.apexcleaner.core.formatBytes
 import com.fitzy.apexcleaner.ui.UiState
 import com.fitzy.apexcleaner.ui.focusFeedback
-import com.fitzy.apexcleaner.ui.theme.TvViolet
+import com.fitzy.apexcleaner.ui.theme.TvAccent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val PerfBorder = Border(BorderStroke(3.dp, TvViolet), shape = RoundedCornerShape(12.dp))
+private val PerfBorder = Border(BorderStroke(3.dp, TvAccent), shape = RoundedCornerShape(12.dp))
 private const val PerfScale = 1.05f
 
 /** "Speed" tab: the five performance tools, every card pressable with the remote. */

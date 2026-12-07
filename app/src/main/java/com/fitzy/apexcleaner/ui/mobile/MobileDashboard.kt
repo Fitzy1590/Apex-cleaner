@@ -98,7 +98,7 @@ fun MobileDashboard(
                 listOf("Home", "Shield", "Storage", "Apps", "Settings").forEachIndexed { i, label ->
                     NavigationBarItem(
                         selected = tab == i, onClick = { tab = i },
-                        icon = { Spacer(Modifier.size(1.dp)) },
+                        icon = { androidx.compose.material3.Icon(NavIcons[i], contentDescription = null, modifier = Modifier.size(22.dp)) },
                         label = { Text(label) },
                         modifier = Modifier.heightIn(min = 56.dp),
                     )
@@ -358,7 +358,7 @@ fun Gauge(label: String, percent: Int) {
                 drawArc(track, 135f, 270f, false, Offset(inset, inset), sz, style = stroke)
                 drawArc(color, 135f, 270f * percent.coerceIn(0, 100) / 100f, false, Offset(inset, inset), sz, style = stroke)
             }
-            Text("$percent%", style = MaterialTheme.typography.titleMedium, color = Color.Unspecified)
+            Text("$percent%", style = MaterialTheme.typography.titleMedium, fontFamily = com.fitzy.apexcleaner.ui.theme.NumberFont, color = Color.Unspecified)
         }
         Text(label, style = MaterialTheme.typography.bodySmall)
     }
@@ -376,6 +376,21 @@ internal fun helperButton(h: HelperState) = when (h) {
     HelperState.NotRunning -> "Open the helper app"
     HelperState.NeedsPermission -> "Allow deeper clean"
     HelperState.Ready -> null
+}
+
+/** Line icons for the bottom bar, drawn from plain paths so no icon pack is needed. Order: Home, Shield, Storage, Apps, Settings. */
+private val NavIcons: List<androidx.compose.ui.graphics.vector.ImageVector> = listOf(
+    "Home" to "M3 11L12 4L21 11V20H3Z",
+    "Shield" to "M12 3L20 6V12C20 17 16.5 20 12 21C7.5 20 4 17 4 12V6Z",
+    "Storage" to "M4 6C4 4.3 7.6 3 12 3S20 4.3 20 6S16.4 9 12 9S4 7.7 4 6ZM4 6V18C4 19.7 7.6 21 12 21S20 19.7 20 18V6",
+    "Apps" to "M4 4H11V11H4ZM13 4H20V11H13ZM4 13H11V20H4ZM13 13H20V20H13Z",
+    "Settings" to "M4 7H14M18 7H20M4 17H6M10 17H20M16 5A2 2 0 1 0 16 9A2 2 0 1 0 16 5M8 15A2 2 0 1 0 8 19A2 2 0 1 0 8 15",
+).map { (name, d) ->
+    androidx.compose.ui.graphics.vector.ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).addPath(
+        pathData = androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toNodes(),
+        stroke = androidx.compose.ui.graphics.SolidColor(Color.Black), strokeLineWidth = 1.8f,
+        strokeLineCap = StrokeCap.Round, strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
+    ).build()
 }
 
 /** Small accent heading that groups the long Settings list. */
