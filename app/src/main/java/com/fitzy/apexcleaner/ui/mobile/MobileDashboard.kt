@@ -338,6 +338,25 @@ fun MobileDashboard(
                             }
                         }
                     }
+                    item {
+                        val c = LocalContext.current
+                        var diag by remember { mutableStateOf(com.fitzy.apexcleaner.core.DiagLog.enabled(c)) }
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Diagnostic log", style = MaterialTheme.typography.titleMedium)
+                                        Text("Off by default and costs nothing while off. Switch on, repeat the problem, then tap Send. Passwords, logins and keys are blanked out.", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    Switch(checked = diag, onCheckedChange = { diag = it; com.fitzy.apexcleaner.core.DiagLog.setEnabled(c, it) })
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(onClick = { com.fitzy.apexcleaner.core.DiagLog.export(c) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Send diagnostics") }
+                                    OutlinedButton(onClick = { com.fitzy.apexcleaner.core.DiagLog.clear(c) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Clear log") }
+                                }
+                            }
+                        }
+                    }
                 }
                 item { Spacer(Modifier.height(24.dp)) }
             }
