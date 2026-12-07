@@ -130,11 +130,12 @@ object PerfTools {
         val list = pkgs.filter { it !in prot && !PerfRules.looksLikeAlarmApp(it) }
         lastStopTried = list.size; lastStopWhy = ""
         DiagLog.log(ctx, "stop", "start, ${list.size} apps")
-        return ShizukuBridge.withService(ctx) { svc -> list.count { p -> runCatching { svc.forceStop(p) }.getOrDefault(false).also { ok -> if (!ok) { val w = svc.lastOutput(); if (lastStopWhy.isEmpty()) lastStopWhy = w; DiagLog.log(ctx, "stop", "$p refused: $w") } } } } ?: -1.also { DiagLog.log(ctx, "stop", "helper not ready: ${ShizukuBridge.lastFailure}") }
+        return ShizukuBridge.withService(ctx) { svc -> list.count { p -> runCatching { svc.forceStop(p) }.getOrDefault(false).also { ok -> if (!ok) { val w = svc.lastOutput(); if (lastStopWhy.isEmpty()) lastStopWhy = w; DiagLog.log(ctx, "stop", "$p refused: $w") } } }.also { n -> lastStopDone = n; DiagLog.log(ctx, "stop", "done, $n of ${list.size} stopped") } } ?: -1.also { DiagLog.log(ctx, "stop", "helper not ready: ${ShizukuBridge.lastFailure}") }
     }
 
     /** How many apps the last [stopAll] tried; the rest came back or were refused. */
     @Volatile var lastStopTried: Int = 0
+    @Volatile var lastStopDone: Int = 0
     @Volatile var lastStopWhy: String = ""
 
     /** Stops the given apps from running or starting themselves in the background (Android's "Restricted" background setting). Remembered so [allowAutoStart] can undo it. -1 = helper not ready. */

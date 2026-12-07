@@ -46,7 +46,7 @@ object DiagLog {
             appendLine("Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}")
             appendLine("Helper ready: ${runCatching { ShizukuBridge.isReady(c) }.getOrDefault(false)}")
             appendLine("Last helper failure: ${sanitize(ShizukuBridge.lastFailure)}")
-            appendLine("Last Stop apps: tried ${PerfTools.lastStopTried}, reason: ${sanitize(PerfTools.lastStopWhy)}")
+            appendLine("Last Stop apps: tried ${PerfTools.lastStopTried}, stopped ${PerfTools.lastStopDone}, first refusal: ${sanitize(PerfTools.lastStopWhy)}")
             appendLine("Last Sleepy apps: ${sanitize(PerfTools.lastSleepReport)}")
             appendLine("Logging switch: ${if (enabled(c)) "on" else "off"}")
             appendLine("---- log ----")
