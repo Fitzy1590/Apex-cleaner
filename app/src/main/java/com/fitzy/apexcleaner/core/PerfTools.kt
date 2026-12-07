@@ -76,39 +76,43 @@ object PerfTools {
 
     fun sleepingCount(ctx: Context) = prefs(ctx).getStringSet(SLEPT, emptySet()).orEmpty().size
 
-    /** Lowers the given apps to Android's "rarely used" level. Returns how many changed, or -1 if the helper is not ready. Call off the main thread. */
+    /**
+     * Lowers the given apps to Android's "rarely used" level. Returns how many changed, or -1 if the helper is not ready
+     * (see [ShizukuBridge.lastFailure]). Progress is saved after every app, so a stop partway never loses track of what changed.
+     * Call off the main thread.
+     */
     fun sleep(ctx: Context, pkgs: List<String>): Int {
         val before = prefs(ctx).getStringSet(SLEPT, emptySet()).orEmpty().toMutableSet()
-        val changed = ShizukuBridge.withService(ctx) { svc ->
+        return ShizukuBridge.withService(ctx) { svc ->
             var n = 0
             for (p in pkgs) {
                 if (before.any { it.startsWith("$p|") }) continue
-                val was = svc.getStandbyBucket(p)
-                if (PerfRules.bucketName(was) == null || was >= PerfRules.RARE) continue
-                if (svc.setStandbyBucket(p, "rare")) { before += "$p|$was"; n++ }
+                val ok = runCatching {
+                    val was = svc.getStandbyBucket(p)
+                    if (PerfRules.bucketName(was) == null || was >= PerfRules.RARE) false
+                    else if (svc.setStandbyBucket(p, "rare")) { before += "$p|$was"; prefs(ctx).edit().putStringSet(SLEPT, before.toSet()).apply(); true }
+                    else false
+                }.getOrDefault(false)
+                if (ok) n++
             }
             n
-        } ?: return -1
-        prefs(ctx).edit().putStringSet(SLEPT, before).apply()
-        return changed
+        } ?: -1
     }
 
-    /** Puts every sleeping app back at the level it had. Returns how many were restored, or -1 if the helper is not ready. */
+    /** Puts every sleeping app back at the level it had. Returns how many were restored, or -1 if the helper is not ready. Progress is saved per app. */
     fun wake(ctx: Context): Int {
         val saved = prefs(ctx).getStringSet(SLEPT, emptySet()).orEmpty()
         if (saved.isEmpty()) return 0
         val left = saved.toMutableSet()
-        val done = ShizukuBridge.withService(ctx) { svc ->
+        return ShizukuBridge.withService(ctx) { svc ->
             var n = 0
             for (e in saved) {
                 val p = e.substringBefore('|')
                 val level = PerfRules.bucketName(e.substringAfter('|').toIntOrNull() ?: -1) ?: "working_set"
-                if (svc.setStandbyBucket(p, level)) { left -= e; n++ }
+                if (runCatching { svc.setStandbyBucket(p, level) }.getOrDefault(false)) { left -= e; n++; prefs(ctx).edit().putStringSet(SLEPT, left.toSet()).apply() }
             }
             n
-        } ?: return -1
-        prefs(ctx).edit().putStringSet(SLEPT, left).apply()
-        return done
+        } ?: -1
     }
 
     // ---- Hungry apps (read only) ----

@@ -207,6 +207,7 @@ fun MobileDashboard(
                 }
                 }
                 if (tab == 2) {
+                item { LargestFilesCard(state.filesAccess, onGrantFiles) }
                 item { ForgottenAppsCard() }
                 if (!state.filesAccess) {
                     item {

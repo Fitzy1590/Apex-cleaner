@@ -67,6 +67,30 @@ object PathGuard {
         return file.extension.lowercase() !in protectedDataExtensions
     }
 
+    /**
+     * A single file the owner picked by hand in "Largest files" and then confirmed. Only for internal storage [root].
+     * Never inside Android/ (other apps' data), never app settings, databases, logins, keys or chat backups,
+     * and never through a link that leads outside [root]. Photos, videos and downloads are allowed because the owner chose them.
+     */
+    fun mayDeleteChosenFile(file: File, root: File): Boolean {
+        if (!file.isFile) return false
+        val real = runCatching { file.canonicalFile }.getOrNull() ?: return false
+        val base = runCatching { root.canonicalFile }.getOrNull() ?: return false
+        if (real.path != file.absoluteFile.normalize().path) return false // a link or ".." trick
+        if (!real.path.startsWith(base.path + File.separator)) return false
+        val rel = real.path.removePrefix(base.path + File.separator).lowercase().replace('\\', '/')
+        val segments = rel.split('/')
+        if (segments.first() == "android") return false
+        if (segments.any { it in chosenFileBlockedSegments }) return false
+        val name = file.name.lowercase()
+        if (deniedNameParts.any { name.contains(it) }) return false
+        return file.extension.lowercase() !in protectedDataExtensions
+    }
+
+    private val chosenFileBlockedSegments = setOf(
+        "shared_prefs", "databases", "no_backup", "app_webview", "accounts", "keystore", "credentials", "cookies", "backups",
+    )
+
     private fun hasProtectedName(file: File): Boolean {
         val name = file.name.lowercase()
         return deniedNameParts.any { name.contains(it) }
