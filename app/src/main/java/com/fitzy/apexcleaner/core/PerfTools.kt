@@ -128,12 +128,13 @@ object PerfTools {
     fun stopAll(ctx: Context, pkgs: List<String>): Int {
         val prot = protectedSet(ctx)
         val list = pkgs.filter { it !in prot && !PerfRules.looksLikeAlarmApp(it) }
-        lastStopTried = list.size
-        return ShizukuBridge.withService(ctx) { svc -> list.count { p -> runCatching { svc.forceStop(p) }.getOrDefault(false) } } ?: -1
+        lastStopTried = list.size; lastStopWhy = ""
+        return ShizukuBridge.withService(ctx) { svc -> list.count { p -> runCatching { svc.forceStop(p) }.getOrDefault(false).also { ok -> if (!ok && lastStopWhy.isEmpty()) lastStopWhy = svc.lastOutput() } } } ?: -1
     }
 
     /** How many apps the last [stopAll] tried; the rest came back or were refused. */
     @Volatile var lastStopTried: Int = 0
+    @Volatile var lastStopWhy: String = ""
 
     /** Stops the given apps from running or starting themselves in the background (Android's "Restricted" background setting). Remembered so [allowAutoStart] can undo it. -1 = helper not ready. */
     fun blockAutoStart(ctx: Context, pkgs: List<String>): Int {

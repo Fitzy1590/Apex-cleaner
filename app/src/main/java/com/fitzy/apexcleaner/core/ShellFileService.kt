@@ -59,10 +59,12 @@ class ShellFileService : IShellFiles.Stub() {
     /** Force stop, then confirm no process is left; one retry. False = app is still (or again) running. */
     private fun stopAndVerify(pkg: String): Boolean {
         repeat(2) {
-            if (!run(arrayOf("am", "force-stop", pkg)).isBlank()) return false
+            val out = run(arrayOf("am", "force-stop", pkg))
+            if (!out.isBlank()) { last = "Android said: ${out.trim().take(120)}"; return false }
             Thread.sleep(250)
             if (isRunning(pkg) != true) return true
         }
+        last = "app was still running after Force stop"
         return false
     }
 
