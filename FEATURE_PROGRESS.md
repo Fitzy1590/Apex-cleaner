@@ -369,3 +369,4 @@ Build check PASSED (compile, lint, unit tests) after installing Android SDK 35 o
 - [x] Safety rule 2 in CLAUDE.md updated for this owner-approved exception. 4 new unit checks.
 - [ ] Not build-checked (cloud cannot reach Maven Central); the GitHub build checks it.
 - [ ] Real-device check: Stop all (helper running), auto-start block then undo, Sleepy apps message after tapping.
+- [x] Stop apps now checks each app is really gone (one retry) and tells you how many came back or were refused. Not built here (no Android tools offline): run check on your side.

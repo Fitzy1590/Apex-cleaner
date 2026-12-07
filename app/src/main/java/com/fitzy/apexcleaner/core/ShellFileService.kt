@@ -54,7 +54,17 @@ class ShellFileService : IShellFiles.Stub() {
     override fun lastOutput(): String = last
 
     override fun forceStop(pkg: String): Boolean =
-        mayTouch(pkg) && run(arrayOf("am", "force-stop", pkg)).isBlank()
+        mayTouch(pkg) && stopAndVerify(pkg)
+
+    /** Force stop, then confirm no process is left; one retry. False = app is still (or again) running. */
+    private fun stopAndVerify(pkg: String): Boolean {
+        repeat(2) {
+            if (!run(arrayOf("am", "force-stop", pkg)).isBlank()) return false
+            Thread.sleep(400)
+            if (run(arrayOf("pidof", pkg)).isBlank()) return true
+        }
+        return false
+    }
 
     override fun setBackgroundBlocked(pkg: String, blocked: Boolean): Boolean {
         if (!mayTouch(pkg)) return false

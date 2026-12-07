@@ -191,7 +191,7 @@ fun StopAppsCard(helper: HelperState) {
                     scope.launch(Dispatchers.Main) {
                         val n = withContext(Dispatchers.IO) { if (stop) PerfTools.stopAll(ctx, list.map { it.pkg }) else PerfTools.blockAutoStart(ctx, list.map { it.pkg }) }
                         blocked = PerfTools.autoStartBlockedCount(ctx); working = false
-                        note = if (n < 0) "Could not finish. ${ShizukuBridge.lastFailure} Nothing was changed." else if (stop) "$n app(s) stopped." else "$n app(s) can no longer start themselves. The rest were already blocked or Android refused them."
+                        note = if (n < 0) "Could not finish. ${ShizukuBridge.lastFailure} Nothing was changed." else if (stop) "$n app(s) stopped" + (PerfTools.lastStopTried - n).let { if (it > 0) ", $it started again at once or were refused by Android. Use \"Stop apps from auto-starting\" to keep those down." else "." } else "$n app(s) can no longer start themselves. The rest were already blocked or Android refused them."
                     }
                 }, modifier = Modifier.heightIn(min = 44.dp)) { Text(if (stop) "Stop them" else "Block auto-start") }
             },
