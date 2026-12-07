@@ -330,3 +330,17 @@ Build check PASSED (compile, lint, unit tests) after installing Android SDK 35 o
 - [ ] Not build-checked (cloud machine cannot reach the Android build downloads); the GitHub build checks it. 14 new unit checks in PerfRulesTest.
 - [x] TV: new "Speed" tab with all five tools (every card pressable, same violet focus border and 1.05x grow, list rows use focusRestorer). Logs and Settings tabs moved one place right.
 - [ ] Real-device check: background-data numbers (Android may hide them on some phones), Sleepy Apps with the helper running.
+
+## Look and feel polish, step 1 (2026-12-07): VOTED Look A, icons, lettering pair, TV match
+- [x] Phone theme: deeper dark surfaces, clearer text greys, rounder cards and buttons (one shape family). Settings tab now has three headings: Cleaning and speed, Network and ad shield, Battery and about.
+- [x] Voting page with mock screens: `docs/apex-design-vote.html` (3 looks, bottom-bar icons, lettering, TV match).
+- [ ] Owner votes: look A/B/C, icons yes/no, lettering, TV match. Then colours, icons and fonts are applied to the pick.
+- [x] Safety review of 12-06 work by reading: all deletes still go through PathGuard or cache-only checks; nothing force-stops apps; only the Quick Settings tile and Shizuku provider are exported and both are permission-guarded. No problems found.
+- [ ] Not build-checked (cloud cannot reach Maven Central); the GitHub build checks it.
+
+## Look and feel applied (2026-12-07)
+- [x] Bottom bar now has line icons (Home, Shield, Storage, Apps, Settings) drawn in code; no icon pack added.
+- [x] Lettering: Outfit SemiBold for titles, JetBrains Mono for big figures (gauge percentages, storage headline). Body text keeps the phone font. Licences in `docs/FONT_LICENSES.md`. Adds about 320 KB.
+- [x] TV matches the phone: teal focus border (still 3dp) and the phone's dark background replace violet. Cards still grow on focus.
+- [ ] Real-device check: icons line up in the bar, figures look crisp, TV focus border is easy to see on a real TV.
+- [x] Tidy pass (2026-12-07): phone dashboard uses normal imports instead of long full names (about 700 fewer characters, no behaviour change).

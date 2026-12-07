@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apex Cleaner: look and feel vote</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0b1013;color:#e6eef1;line-height:1.45;padding:24px 16px 80px}
+main{max-width:1080px;margin:0 auto}
+h1{font-size:26px;margin-bottom:6px}
+.lead{color:#9fb1b8;margin-bottom:28px;max-width:640px}
+h2{font-size:18px;margin:36px 0 4px}
+.q{color:#9fb1b8;font-size:14px;margin-bottom:14px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.opt{border:2px solid #26343a;border-radius:18px;padding:14px;background:#10181c;cursor:pointer;display:flex;flex-direction:column;gap:12px;min-width:0}
+.opt:hover{border-color:#3b4c53}
+.opt[aria-checked=true]{border-color:#00c2a8;background:#0f1d1e}
+.opt h3{font-size:15px;display:flex;justify-content:space-between;gap:8px}
+.opt p{font-size:13px;color:#9fb1b8}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:#26343a;color:#cfe0e5;white-space:nowrap}
+.opt[aria-checked=true] .tag{background:#00c2a8;color:#00201b}
+/* phone mock */
+.phone{width:100%;max-width:232px;margin:0 auto;aspect-ratio:9/17;border-radius:26px;border:6px solid #000;overflow:hidden;position:relative;display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font-family:var(--font)}
+.phone .scr{flex:1;padding:12px 10px 4px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.phone .ttl{font-size:15px;font-weight:700;letter-spacing:var(--ls)}
+.gauges{display:flex;justify-content:space-between}
+.g{text-align:center;font-size:8px;color:var(--mut)}
+.g svg{width:54px;height:54px;display:block;margin:0 auto 2px}
+.g text{fill:var(--tx);font-size:15px;font-weight:700;font-family:var(--mono)}
+.card{background:var(--card);border-radius:var(--r);padding:9px;border:var(--bd);font-size:9px;color:var(--mut)}
+.card b{display:block;color:var(--tx);font-size:11px;margin-bottom:2px}
+.meter{height:5px;border-radius:3px;background:var(--track);margin:5px 0}
+.meter i{display:block;height:100%;width:62%;border-radius:3px;background:var(--ac)}
+.btn{background:var(--ac);color:var(--onac);text-align:center;font-weight:700;font-size:11px;padding:11px;border-radius:var(--rb)}
+.btn2{border:1px solid var(--mut);text-align:center;font-size:9px;padding:8px;border-radius:var(--rb);flex:1;color:var(--tx)}
+.two{display:flex;gap:6px}
+.nav{display:flex;justify-content:space-around;padding:7px 4px 9px;background:var(--nav);font-size:8px;color:var(--mut)}
+.nav span{display:flex;flex-direction:column;align-items:center;gap:2px}
+.nav span.on{color:var(--ac);font-weight:700}
+.nav svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav .pill{background:var(--pill);border-radius:99px;padding:2px 10px}
+.sec{font-size:8px;font-weight:700;color:var(--ac);letter-spacing:.04em;margin:2px 2px -2px}
+.sw{display:flex;align-items:center;gap:6px}.sw div{flex:1}
+.sw u{width:22px;height:12px;border-radius:7px;background:var(--ac);position:relative;text-decoration:none}
+.sw u:after{content:"";position:absolute;right:2px;top:2px;width:8px;height:8px;border-radius:50%;background:var(--onac)}
+.a{--bg:#0e1417;--tx:#e6eef1;--mut:#a9bac0;--card:#1b272c;--bd:0;--r:16px;--rb:22px;--ac:#00c2a8;--onac:#00201b;--track:#26343a;--nav:#131c20;--pill:#1d3a38;--font:system-ui,sans-serif;--mono:system-ui,sans-serif;--ls:0}
+.b{--bg:#0f172a;--tx:#e2e8f0;--mut:#94a3b8;--card:#162033;--bd:1px solid #24324d;--r:10px;--rb:8px;--ac:#00f2fe;--onac:#04202a;--track:#24324d;--nav:#0b1222;--pill:transparent;--font:"Inter",system-ui,sans-serif;--mono:ui-monospace,"JetBrains Mono",monospace;--ls:.02em}
+.c{--bg:#f6f9fa;--tx:#10242a;--mut:#5b7078;--card:#fff;--bd:1px solid #dde7ea;--r:20px;--rb:14px;--ac:#00796b;--onac:#fff;--track:#e2ecee;--nav:#fff;--pill:#d6efea;--font:system-ui,sans-serif;--mono:system-ui,sans-serif;--ls:0}
+.b .g circle.f{stroke:#10b981}
+/* small mocks */
+.mini{border-radius:14px;padding:12px;background:#0e1417;border:1px solid #26343a;font-size:12px;color:#a9bac0}
+.mini .nav{border-radius:10px;font-size:11px;padding:8px 4px}
+.mini .nav svg{width:18px;height:18px}
+.mini .nav{--ac:#00c2a8;--mut:#a9bac0;--nav:#131c20;--pill:#1d3a38;background:var(--nav)}
+.sample{font-size:22px;color:#e6eef1;margin-bottom:6px}
+.sample small{display:block;font-size:12px;color:#a9bac0;font-family:system-ui}
+.mono{font-family:ui-monospace,"JetBrains Mono",monospace}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#10181c;border-top:1px solid #26343a;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:14px}
+.bar button{background:#00c2a8;color:#00201b;border:0;border-radius:10px;padding:10px 16px;font-weight:700;min-height:44px;cursor:pointer}
+.opt:focus-visible,.bar button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>Apex Cleaner: how should it look?</h1>
+<p class="lead">Three looks for the phone app, shown on the Home tab. Tap a card to vote. Your picks stay on this page; press "Copy my answers" at the bottom and paste them back to me.</p>
+
+<h2>1. Overall look</h2>
+<p class="q">Nothing changes in what the app does, only how it looks and feels.</p>
+<div class="row" role="radiogroup" aria-label="Overall look" data-q="look">
+
+<div class="opt" role="radio" tabindex="0" aria-checked="false" data-v="A">
+ <h3>A. Calm Teal <span class="tag">Already started</span></h3>
+ <div class="phone a"><div class="scr"><div class="ttl">Apex Cleaner</div>
+  <div class="gauges">
+   <div class="g"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="21" fill="none" stroke="var(--track)" stroke-width="6"/><circle class="f" cx="27" cy="27" r="21" fill="none" stroke="var(--ac)" stroke-width="6" stroke-linecap="round" stroke-dasharray="82 132" transform="rotate(135 27 27)"/><text x="27" y="32" text-anchor="middle">62%</text></svg>Storage free</div>
+   <div class="g"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="21" fill="none" stroke="var(--track)" stroke-width="6"/><circle cx="27" cy="27" r="21" fill="none" stroke="var(--ac)" stroke-width="6" stroke-linecap="round" stroke-dasharray="64 132" transform="rotate(135 27 27)"/><text x="27" y="32" text-anchor="middle">48%</text></svg>Memory free</div>
+   <div class="g"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="21" fill="none" stroke="var(--track)" stroke-width="6"/><circle cx="27" cy="27" r="21" fill="none" stroke="var(--ac)" stroke-width="6" stroke-linecap="round" stroke-dasharray="110 132" transform="rotate(135 27 27)"/><text x="27" y="32" text-anchor="middle">83%</text></svg>Battery</div>
+  </div>
+  <div class="card"><b>Storage health</b>62% free (79 GB)<div class="meter"><i></i></div>Plenty of room.</div>
+  <div class="card"><b>Charging</b>Stop at 80% to be kind to the battery.</div>
+  <div class="btn">Safe Clean (1.2 GB)</div>
+  <div class="two"><div class="btn2">1-Tap Boost</div><div class="btn2">Cool Down</div></div></div>
+  <div class="nav"><span class="on"><i class="pill">Home</i></span><span>Shield</span><span>Storage</span><span>Apps</span><span>Settings</span></div></div>
+ <p>Keeps your current teal. Slightly deeper dark surfaces, rounder cards and buttons, tidy Settings groups.</p>
+</div>
+
+<div class="opt" role="radio" tabindex="0" aria-checked="false" data-v="B">
+ <h3>B. Control Room <span class="tag">Sharper, techy</span></h3>
+ <div class="phone b"><div class="scr"><div class="ttl">APEX CLEANER</div>
+  <div class="gauges">
+   <div class="g"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="21" fill="none" stroke="var(--track)" stroke-width="6"/><circle cx="27" cy="27" r="21" fill="none" stroke="#10b981" stroke-width="6" stroke-linecap="round" stroke-dasharray="82 132" transform="rotate(135 27 27)"/><text x="27" y="32" text-anchor="middle">62%</text></svg>Storage free</div>
+   <div class="g"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="21" fill="none" stroke="var(--track)" stroke-width="6"/><circle cx="27" cy="27" r="21" fill="none" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" stroke-dasharray="38 132" transform="rotate(135 27 27)"/><text x="27" y="32" text-anchor="middle">29%</text></svg>Memory free</div>
+   <div class="g"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="21" fill="none" stroke="var(--track)" stroke-width="6"/><circle cx="27" cy="27" r="21" fill="none" stroke="var(--ac)" stroke-width="6" stroke-linecap="round" stroke-dasharray="110 132" transform="rotate(135 27 27)"/><text x="27" y="32" text-anchor="middle">83%</text></svg>Battery</div>
+  </div>
+  <div class="card"><b>STORAGE HEALTH</b>62% free (79 GB)<div class="meter"><i style="background:#10b981"></i></div>Plenty of room.</div>
+  <div class="card"><b>CHARGING</b>Stop at 80% to be kind to the battery.</div>
+  <div class="btn">SAFE CLEAN · 1.2 GB</div>
+  <div class="two"><div class="btn2">1-Tap Boost</div><div class="btn2">Cool Down</div></div></div>
+  <div class="nav"><span class="on">Home</span><span>Shield</span><span>Storage</span><span>Apps</span><span>Settings</span></div></div>
+ <p>Deep slate, bright cyan, green for good and amber for warning. Numbers in a machine-style font. Straighter corners.</p>
+</div>
+
+<div class="opt" role="radio" tabindex="0" aria-checked="false" data-v="C">
+ <h3>C. Fresh Light <span class="tag">Bright, friendly</span></h3>
+ <div class="phone c"><div class="scr"><div class="ttl">Apex Cleaner</div>
+  <div class="gauges">
+   <div class="g"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="21" fill="none" stroke="var(--track)" stroke-width="6"/><circle cx="27" cy="27" r="21" fill="none" stroke="var(--ac)" stroke-width="6" stroke-linecap="round" stroke-dasharray="82 132" transform="rotate(135 27 27)"/><text x="27" y="32" text-anchor="middle">62%</text></svg>Storage free</div>
+   <div class="g"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="21" fill="none" stroke="var(--track)" stroke-width="6"/><circle cx="27" cy="27" r="21" fill="none" stroke="var(--ac)" stroke-width="6" stroke-linecap="round" stroke-dasharray="64 132" transform="rotate(135 27 27)"/><text x="27" y="32" text-anchor="middle">48%</text></svg>Memory free</div>
+   <div class="g"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="21" fill="none" stroke="var(--track)" stroke-width="6"/><circle cx="27" cy="27" r="21" fill="none" stroke="var(--ac)" stroke-width="6" stroke-linecap="round" stroke-dasharray="110 132" transform="rotate(135 27 27)"/><text x="27" y="32" text-anchor="middle">83%</text></svg>Battery</div>
+  </div>
+  <div class="card"><b>Storage health</b>62% free (79 GB)<div class="meter"><i></i></div>Plenty of room.</div>
+  <div class="card"><b>Charging</b>Stop at 80% to be kind to the battery.</div>
+  <div class="btn">Safe Clean (1.2 GB)</div>
+  <div class="two"><div class="btn2">1-Tap Boost</div><div class="btn2">Cool Down</div></div></div>
+  <div class="nav"><span class="on"><i class="pill">Home</i></span><span>Shield</span><span>Storage</span><span>Apps</span><span>Settings</span></div></div>
+ <p>Light by default with soft white cards and big round corners. Follows the phone's light or dark setting.</p>
+</div>
+
+</div>
+
+<h2>2. Bottom bar</h2>
+<p class="q">Today the five tabs are words only. Small line icons above the words would make them quicker to spot.</p>
+<div class="row" role="radiogroup" aria-label="Bottom bar" data-q="icons">
+<div class="opt" role="radio" tabindex="0" aria-checked="false" data-v="words">
+ <h3>1. Words only <span class="tag">As now</span></h3>
+ <div class="mini"><div class="nav"><span class="on"><i class="pill">Home</i></span><span>Shield</span><span>Storage</span><span>Apps</span><span>Settings</span></div></div>
+ <p>Simple. Nothing to learn.</p></div>
+<div class="opt" role="radio" tabindex="0" aria-checked="false" data-v="icons">
+ <h3>2. Icons and words</h3>
+ <div class="mini"><div class="nav">
+  <span class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/></svg>Home</span>
+  <span><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Shield</span>
+  <span><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/></svg>Storage</span>
+  <span><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>Apps</span>
+  <span><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Settings</span></div></div>
+ <p>Quicker to scan. Adds a small icon pack to the app.</p></div>
+</div>
+
+<h2>3. Lettering</h2>
+<p class="q">Only headings and big numbers would change. Body text stays as it is so it stays easy to read.</p>
+<div class="row" role="radiogroup" aria-label="Lettering" data-q="font">
+<div class="opt" role="radio" tabindex="0" aria-checked="false" data-v="system">
+ <h3>1. Phone's own font <span class="tag">As now</span></h3>
+ <div class="mini"><div class="sample" style="font-family:system-ui">Safe Clean<small>62% free · 79 GB</small></div></div><p>Familiar. No extra files.</p></div>
+<div class="opt" role="radio" tabindex="0" aria-checked="false" data-v="pair">
+ <h3>2. Rounded headings, machine-style numbers</h3>
+ <div class="mini"><div class="sample" style="font-family:'Trebuchet MS',system-ui;font-weight:700">Safe Clean<small class="mono">62% free · 79 GB</small></div></div><p>Friendly titles, crisp figures. Adds two small font files (about 300 KB). Preview here uses stand-in fonts.</p></div>
+</div>
+
+<h2>4. TV app</h2>
+<p class="q">The TV already uses the violet look. Should it follow whichever phone look wins?</p>
+<div class="row" role="radiogroup" aria-label="TV" data-q="tv">
+<div class="opt" role="radio" tabindex="0" aria-checked="false" data-v="keep"><h3>1. Keep TV violet</h3><p>TV stays as you chose it.</p></div>
+<div class="opt" role="radio" tabindex="0" aria-checked="false" data-v="match"><h3>2. Match the phone</h3><p>Same colours across both. TV focus borders and growing cards stay.</p></div>
+</div>
+</main>
+
+<div class="bar"><span id="count">0 of 4 answered</span><button id="copy" type="button">Copy my answers</button><span id="msg" role="status"></span></div>
+
+<script>
+var ans={},names={look:"Look",icons:"Bottom bar",font:"Lettering",tv:"TV"};
+try{ans=JSON.parse(localStorage.getItem("apexvote")||"{}")}catch(e){}
+function paint(){
+ document.querySelectorAll(".row[data-q]").forEach(function(r){
+  r.querySelectorAll(".opt").forEach(function(o){o.setAttribute("aria-checked",String(ans[r.dataset.q]===o.dataset.v))});
+ });
+ document.getElementById("count").textContent=Object.keys(ans).length+" of 4 answered";
+}
+function pick(o){var q=o.parentNode.dataset.q;ans[q]=o.dataset.v;try{localStorage.setItem("apexvote",JSON.stringify(ans))}catch(e){}paint()}
+document.querySelectorAll(".opt").forEach(function(o){
+ o.addEventListener("click",function(){pick(o)});
+ o.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(o)}});
+});
+document.getElementById("copy").addEventListener("click",function(){
+ var t="My Apex Cleaner design votes: "+Object.keys(names).map(function(k){return names[k]+" = "+(ans[k]||"no pick")}).join(", ");
+ var m=document.getElementById("msg");
+ try{navigator.clipboard.writeText(t).then(function(){m.textContent="Copied"},function(){m.textContent=t})}catch(e){m.textContent=t}
+});
+paint();
+</script>
+</body>
+</html>

@@ -26,7 +26,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import com.fitzy.apexcleaner.core.AppSettings
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -98,7 +103,7 @@ fun MobileDashboard(
                 listOf("Home", "Shield", "Storage", "Apps", "Settings").forEachIndexed { i, label ->
                     NavigationBarItem(
                         selected = tab == i, onClick = { tab = i },
-                        icon = { Spacer(Modifier.size(1.dp)) },
+                        icon = { androidx.compose.material3.Icon(NavIcons[i], contentDescription = null, modifier = Modifier.size(22.dp)) },
                         label = { Text(label) },
                         modifier = Modifier.heightIn(min = 56.dp),
                     )
@@ -112,7 +117,7 @@ fun MobileDashboard(
                 item { Text("Apex Cleaner", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 16.dp)) }
                 state.update?.let { u ->
                     item {
-                        val appCtx = androidx.compose.ui.platform.LocalContext.current
+                        val appCtx = LocalContext.current
                         val working = state.updateStatus?.let { it.startsWith("Downloading") || it.startsWith("Opening") } == true
                         Card(Modifier.fillMaxWidth()) {
                             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -152,8 +157,8 @@ fun MobileDashboard(
                 }
                 if (tab == 1) {
                 item {
-                    var nowMs by androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
-                    androidx.compose.runtime.LaunchedEffect(state.shieldPausedUntil) {
+                    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+                    LaunchedEffect(state.shieldPausedUntil) {
                         while (true) { nowMs = System.currentTimeMillis(); kotlinx.coroutines.delay(5_000) }
                     }
                     val shieldPaused = state.shieldOn && nowMs < state.shieldPausedUntil
@@ -263,46 +268,49 @@ fun MobileDashboard(
                 }
                 if (tab == 4) {
                     item { Text("Settings", style = MaterialTheme.typography.titleLarge) }
+                    item { SectionLabel("Cleaning and speed") }
                     item { SettingRow("Night clean at 3 AM", "Cleans while charging, over 80% battery, with the screen off for 30 minutes.", state.nightClean, onNightClean) }
                     item { SmoothnessCard() }
                     item { InstantRows() }
                     item { ShieldToolsRows() }
+                    item { SectionLabel("Network and ad shield") }
                     item { SettingRow("Streaming priority", "While a video, music or game app is on screen, other apps share a small slice of the connection so the stream stays smooth. Streaming apps, banking and your protected apps are never slowed. Needs Usage Access and the shield switched on. Apps outside the limiter skip the ad shield.", state.limiter, onLimiter) }
                     item {
-                        val c = androidx.compose.ui.platform.LocalContext.current
-                        var fb by androidx.compose.runtime.remember { mutableStateOf(com.fitzy.apexcleaner.core.AppSettings.foregroundBoost(c)) }
-                        SettingRow("Foreground boost", "The app you are using gets first call on the connection: apps working in the background share a generous slice (about 8 Mbps) until you open them. The app on screen, streaming and game apps, banking and your protected apps are never slowed, and nothing is slowed on the home screen. Works with Streaming priority on.", fb) { fb = it; com.fitzy.apexcleaner.core.AppSettings.setForegroundBoost(c, it) }
+                        val c = LocalContext.current
+                        var fb by remember { mutableStateOf(AppSettings.foregroundBoost(c)) }
+                        SettingRow("Foreground boost", "The app you are using gets first call on the connection: apps working in the background share a generous slice (about 8 Mbps) until you open them. The app on screen, streaming and game apps, banking and your protected apps are never slowed, and nothing is slowed on the home screen. Works with Streaming priority on.", fb) { fb = it; AppSettings.setForegroundBoost(c, it) }
                     }
                     item { SettingRow("Encrypted DNS", "The shield looks up websites over a private connection. Turn off if a network blocks it.", state.encryptedDns, onEncryptedDns) }
                     item {
-                        val c = androidx.compose.ui.platform.LocalContext.current
-                        var nx by androidx.compose.runtime.remember { mutableStateOf(com.fitzy.apexcleaner.core.AppSettings.nxdomainReply(c)) }
-                        SettingRow("Collapse blocked ads", "Blocked ad names are answered \"this site does not exist\", so most apps drop the ad slot instead of showing an empty frame. Turn off if an app misbehaves.", nx) { nx = it; com.fitzy.apexcleaner.core.AppSettings.setNxdomainReply(c, it) }
-                        var sidestep by androidx.compose.runtime.remember { mutableStateOf(com.fitzy.apexcleaner.core.AppSettings.blockSidestep(c)) }
-                        SettingRow("Stop apps sneaking around the shield", "Turns away apps that try their own private lookup service, so their ad lookups go through the shield instead. Applies the next time the shield is switched on. Turn off if an app can no longer connect.", sidestep) { sidestep = it; com.fitzy.apexcleaner.core.AppSettings.setBlockSidestep(c, it) }
-                        var checks by androidx.compose.runtime.remember { mutableStateOf(com.fitzy.apexcleaner.core.AppSettings.allowAdblockChecks(c)) }
-                        SettingRow("Let ad-blocker checks through", "Lets the small scripts that sites use to detect ad blockers load, so you see the page instead of \"please allow ads on this site\". The ads themselves stay blocked. Turn off if you would rather see no extra advertising at all.", checks) { checks = it; com.fitzy.apexcleaner.core.AppSettings.setAllowAdblockChecks(c, it) }
+                        val c = LocalContext.current
+                        var nx by remember { mutableStateOf(AppSettings.nxdomainReply(c)) }
+                        SettingRow("Collapse blocked ads", "Blocked ad names are answered \"this site does not exist\", so most apps drop the ad slot instead of showing an empty frame. Turn off if an app misbehaves.", nx) { nx = it; AppSettings.setNxdomainReply(c, it) }
+                        var sidestep by remember { mutableStateOf(AppSettings.blockSidestep(c)) }
+                        SettingRow("Stop apps sneaking around the shield", "Turns away apps that try their own private lookup service, so their ad lookups go through the shield instead. Applies the next time the shield is switched on. Turn off if an app can no longer connect.", sidestep) { sidestep = it; AppSettings.setBlockSidestep(c, it) }
+                        var checks by remember { mutableStateOf(AppSettings.allowAdblockChecks(c)) }
+                        SettingRow("Let ad-blocker checks through", "Lets the small scripts that sites use to detect ad blockers load, so you see the page instead of \"please allow ads on this site\". The ads themselves stay blocked. Turn off if you would rather see no extra advertising at all.", checks) { checks = it; AppSettings.setAllowAdblockChecks(c, it) }
                     }
                     item {
-                        val c = androidx.compose.ui.platform.LocalContext.current
-                        var hide by androidx.compose.runtime.remember { mutableStateOf(com.fitzy.apexcleaner.core.AppSettings.hideAdBoxes(c)) }
+                        val c = LocalContext.current
+                        var hide by remember { mutableStateOf(AppSettings.hideAdBoxes(c)) }
                         SettingRow("Hide leftover ad boxes", "Covers empty boxes that apps label as ads with a plain panel. Needs the Apex Ad Box Hider switched on in Android's Accessibility settings. It never reads or stores what is on screen, and skips banking and protected apps. The space stays, only the box is hidden.", hide) {
-                            hide = it; com.fitzy.apexcleaner.core.AppSettings.setHideAdBoxes(c, it)
+                            hide = it; AppSettings.setHideAdBoxes(c, it)
                             if (it && !com.fitzy.apexcleaner.net.AdBoxHider.isEnabled(c)) runCatching {
                                 c.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                             }
                         }
                     }
                     item {
-                        val c = androidx.compose.ui.platform.LocalContext.current
-                        var hideN by androidx.compose.runtime.remember { mutableStateOf(com.fitzy.apexcleaner.core.AppSettings.hideAdNotices(c)) }
+                        val c = LocalContext.current
+                        var hideN by remember { mutableStateOf(AppSettings.hideAdNotices(c)) }
                         SettingRow("Hide \"ads aren't displayed\" notices", "In web browsers, taps the close button on pop-ups that ask you to turn off your ad blocker (like the one on XDA). If a pop-up has no close button it is covered with a black panel. Uses the same Accessibility switch as above. It only checks for those few warning phrases, never stores or sends anything, and skips banking and protected apps.", hideN) {
-                            hideN = it; com.fitzy.apexcleaner.core.AppSettings.setHideAdNotices(c, it)
+                            hideN = it; AppSettings.setHideAdNotices(c, it)
                             if (it && !com.fitzy.apexcleaner.net.AdBoxHider.isEnabled(c)) runCatching {
                                 c.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                             }
                         }
                     }
+                    item { SectionLabel("Battery and about") }
                     item {
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -355,7 +363,7 @@ fun Gauge(label: String, percent: Int) {
                 drawArc(track, 135f, 270f, false, Offset(inset, inset), sz, style = stroke)
                 drawArc(color, 135f, 270f * percent.coerceIn(0, 100) / 100f, false, Offset(inset, inset), sz, style = stroke)
             }
-            Text("$percent%", style = MaterialTheme.typography.titleMedium, color = Color.Unspecified)
+            Text("$percent%", style = MaterialTheme.typography.titleMedium, fontFamily = com.fitzy.apexcleaner.ui.theme.NumberFont, color = Color.Unspecified)
         }
         Text(label, style = MaterialTheme.typography.bodySmall)
     }
@@ -375,6 +383,27 @@ internal fun helperButton(h: HelperState) = when (h) {
     HelperState.Ready -> null
 }
 
+/** Line icons for the bottom bar, drawn from plain paths so no icon pack is needed. Order: Home, Shield, Storage, Apps, Settings. */
+private val NavIcons: List<androidx.compose.ui.graphics.vector.ImageVector> = listOf(
+    "Home" to "M3 11L12 4L21 11V20H3Z",
+    "Shield" to "M12 3L20 6V12C20 17 16.5 20 12 21C7.5 20 4 17 4 12V6Z",
+    "Storage" to "M4 6C4 4.3 7.6 3 12 3S20 4.3 20 6S16.4 9 12 9S4 7.7 4 6ZM4 6V18C4 19.7 7.6 21 12 21S20 19.7 20 18V6",
+    "Apps" to "M4 4H11V11H4ZM13 4H20V11H13ZM4 13H11V20H4ZM13 13H20V20H13Z",
+    "Settings" to "M4 7H14M18 7H20M4 17H6M10 17H20M16 5A2 2 0 1 0 16 9A2 2 0 1 0 16 5M8 15A2 2 0 1 0 8 19A2 2 0 1 0 8 15",
+).map { (name, d) ->
+    androidx.compose.ui.graphics.vector.ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).addPath(
+        pathData = androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toNodes(),
+        stroke = androidx.compose.ui.graphics.SolidColor(Color.Black), strokeLineWidth = 1.8f,
+        strokeLineCap = StrokeCap.Round, strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
+    ).build()
+}
+
+/** Small accent heading that groups the long Settings list. */
+@Composable
+private fun SectionLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.labelLarge, color = Accent, modifier = Modifier.padding(top = 12.dp, start = 4.dp))
+}
+
 @Composable
 private fun SettingRow(title: String, sub: String, on: Boolean, onChange: (Boolean) -> Unit) {
     Card(Modifier.fillMaxWidth()) {
@@ -391,11 +420,11 @@ private fun SettingRow(title: String, sub: String, on: Boolean, onChange: (Boole
 /** Privacy Mode (needs the Shizuku helper) and the optional charge-limit chime. Both off until switched on. */
 @androidx.compose.runtime.Composable
 private fun InstantRows() {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val ctx = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    var chime by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.fitzy.apexcleaner.core.AppSettings.chargeChime(ctx)) }
-    var privacy by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.fitzy.apexcleaner.core.PrivacyMode.isOn(ctx)) }
-    var pnote by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    var chime by remember { mutableStateOf(AppSettings.chargeChime(ctx)) }
+    var privacy by remember { mutableStateOf(com.fitzy.apexcleaner.core.PrivacyMode.isOn(ctx)) }
+    var pnote by remember { mutableStateOf("") }
     androidx.compose.foundation.layout.Column {
         SettingRow("Privacy Mode", "Blocks the camera and microphone for every app in one tap. Calls, voice assistants and video chats will not hear or see you until you switch it off. Clocks and alarms are not affected. Needs Android 12 or newer and the helper app running. $pnote", privacy) { on ->
             scope.launch(kotlinx.coroutines.Dispatchers.Main) {
@@ -404,7 +433,7 @@ private fun InstantRows() {
             }
         }
         SettingRow("Charge chime", "A soft sound when charging reaches your limit.", chime) { on ->
-            com.fitzy.apexcleaner.core.AppSettings.setChargeChime(ctx, on); chime = on
+            AppSettings.setChargeChime(ctx, on); chime = on
         }
     }
 }
