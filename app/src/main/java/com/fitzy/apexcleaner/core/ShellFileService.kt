@@ -60,10 +60,17 @@ class ShellFileService : IShellFiles.Stub() {
     private fun stopAndVerify(pkg: String): Boolean {
         repeat(2) {
             if (!run(arrayOf("am", "force-stop", pkg)).isBlank()) return false
-            Thread.sleep(400)
-            if (run(arrayOf("pidof", pkg)).isBlank()) return true
+            Thread.sleep(250)
+            if (isRunning(pkg) != true) return true
         }
         return false
+    }
+
+    /** True/false from the process list; null if the list could not be read (then trust the stop result). */
+    private fun isRunning(pkg: String): Boolean? {
+        val lines = run(arrayOf("ps", "-A", "-o", "NAME")).lines()
+        if (lines.size < 20) return null
+        return lines.any { val n = it.trim(); n == pkg || n.startsWith("$pkg:") }
     }
 
     override fun setBackgroundBlocked(pkg: String, blocked: Boolean): Boolean {
