@@ -128,7 +128,7 @@ object PerfTools {
     fun stopAll(ctx: Context, pkgs: List<String>): Int {
         val prot = protectedSet(ctx)
         val list = pkgs.filter { it !in prot && !PerfRules.looksLikeAlarmApp(it) }
-        return ShizukuBridge.withService(ctx) { svc -> list.count { p -> runCatching { svc.forceStop(p) }.getOrDefault(false) } }
+        return ShizukuBridge.withService(ctx) { svc -> list.count { p -> runCatching { svc.forceStop(p) }.getOrDefault(false) } } ?: -1
     }
 
     /** Stops the given apps from running or starting themselves in the background (Android's "Restricted" background setting). Remembered so [allowAutoStart] can undo it. -1 = helper not ready. */
@@ -143,7 +143,7 @@ object PerfTools {
                 if (runCatching { svc.setBackgroundBlocked(p, true) }.getOrDefault(false)) { done += p; prefs(ctx).edit().putStringSet(NOBG, done.toSet()).apply(); n++ }
             }
             n
-        }
+        } ?: -1
     }
 
     /** Puts every app's background permission back to Android's normal setting. -1 = helper not ready. */
@@ -155,7 +155,7 @@ object PerfTools {
             var n = 0
             for (p in saved) if (runCatching { svc.setBackgroundBlocked(p, false) }.getOrDefault(false)) { left -= p; n++; prefs(ctx).edit().putStringSet(NOBG, left.toSet()).apply() }
             n
-        }
+        } ?: -1
     }
 
     /** Puts every sleeping app back at the level it had. Returns how many were restored, or -1 if the helper is not ready. Progress is saved per app. */
