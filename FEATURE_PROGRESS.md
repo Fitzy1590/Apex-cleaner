@@ -350,4 +350,14 @@ Build check PASSED (compile, lint, unit tests) after installing Android SDK 35 o
 - [ ] Real-device check: tap "Put N apps to sleep" and wait up to 2 minutes; message should say how many changed. If it still fails, send me the reason shown.
 - [x] Largest files card (Storage tab): scans phone storage only (not the SD card) for files over 20 MB, shows the 40 biggest, you tick files and confirm; deleted for good. Never lists `Android/`, settings, logins, keys, chat backups or links. Rule: `PathGuard.mayDeleteChosenFile`. 6 new tests.
 - [ ] Not shown on TV (no file deleting on TV).
-- [ ] RAM and extra free-space ideas: voting page `docs/apex-memory-space-vote.html`.
+- [x] RAM and extra free-space ideas voted 2026-12-07: Memory hogs, Deep sleep, Auto sleep; Duplicates, Chat media, Screenshots; Largest-files filters.
+
+## Memory and space build (2026-12-07, owner voted all)
+- [x] Always excluded from sleep and any task action (owner rule): alarm, clock and timer apps. Checked three ways: alarm permissions + alarm/timer requests in `ProtectedApps`, a name check, and the helper itself refuses them. Nothing here ever closes an app.
+- [x] Memory hogs (Apps tab): "Check memory use" lists the 12 biggest user apps by memory; "Open" goes to Android's own app page. Read only. Needs the helper.
+- [x] Deep sleep: Gentle / Deep chips on Sleepy apps. Deep uses Android's Restricted level; Wake restores the old level.
+- [x] Auto sleep: switch on Sleepy apps; once a week, only while charging and idle, same safety rules; one try per week, no retries.
+- [x] Duplicates, Chat media (received only, 60+ days), Screenshots and recordings (30+ days) cards on Storage tab; list first, confirm, then delete. Largest files now has All / Videos / Downloads / Old filters.
+- [x] 8 more unit checks (`SpaceToolsTest`).
+- [ ] Real-device check: Check memory use (helper running), Deep sleep then Wake, scans on Storage tab (needs All files access), delete one small test file from each.
+- [ ] Limits: not on TV; chat folders differ by phone, so a kind that finds nothing is simply hidden.
