@@ -343,3 +343,4 @@ Build check PASSED (compile, lint, unit tests) after installing Android SDK 35 o
 - [x] Lettering: Outfit SemiBold for titles, JetBrains Mono for big figures (gauge percentages, storage headline). Body text keeps the phone font. Licences in `docs/FONT_LICENSES.md`. Adds about 320 KB.
 - [x] TV matches the phone: teal focus border (still 3dp) and the phone's dark background replace violet. Cards still grow on focus.
 - [ ] Real-device check: icons line up in the bar, figures look crisp, TV focus border is easy to see on a real TV.
+- [x] Tidy pass (2026-12-07): phone dashboard uses normal imports instead of long full names (about 700 fewer characters, no behaviour change).
