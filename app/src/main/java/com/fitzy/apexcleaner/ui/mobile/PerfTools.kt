@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Card
@@ -124,7 +126,7 @@ fun SleepyAppsCard(helper: HelperState) {
                         scope.launch(Dispatchers.Main) {
                             val n = withContext(Dispatchers.IO) { PerfTools.sleep(ctx, list.map { it.pkg }, level) }
                             sleeping = PerfTools.sleepingCount(ctx); working = false
-                            note = if (n < 0) "Could not put apps to sleep. ${ShizukuBridge.lastFailure} Nothing was changed." else "$n of ${list.size} app(s) put to sleep. The rest were already resting or Android refused them."
+                            note = if (n < 0) "Could not put apps to sleep. ${ShizukuBridge.lastFailure} Nothing was changed." else "$n of ${list.size} app(s) put to sleep. ${PerfTools.lastSleepReport}"
                         }
                     }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text(if (working) "Working…" else if (level == "restricted") "Put ${list.size} apps into deep sleep" else "Put ${list.size} apps to sleep") }
                 }
@@ -139,6 +141,62 @@ fun SleepyAppsCard(helper: HelperState) {
             }
             if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall)
         }
+    }
+}
+
+/** Stop apps: Android's "Force stop" on every app you have not protected, plus a switch-off for background auto-start. Needs the helper. */
+@Composable
+fun StopAppsCard(helper: HelperState) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var apps by remember { mutableStateOf<List<AppLite>?>(null) }
+    var blocked by remember { mutableIntStateOf(PerfTools.autoStartBlockedCount(ctx)) }
+    var note by remember { mutableStateOf("") }
+    var working by remember { mutableStateOf(false) }
+    var ask by remember { mutableStateOf("") }
+    LaunchedEffect(helper) { apps = withContext(Dispatchers.IO) { PerfTools.stoppable(ctx) } }
+    val list = apps.orEmpty()
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Stop apps", style = MaterialTheme.typography.titleMedium)
+            Text("Stops every app you installed that is running in the background, using Android's own Force stop. Apps in your Protected apps list below are never touched, and neither are alarm, clock and timer apps, keyboards, launchers, widgets, media, banking and the helper. Stopped apps start again when you open them.", style = MaterialTheme.typography.bodySmall)
+            if (helper != HelperState.Ready) {
+                Text("Needs the helper app running (see Storage tab).", style = MaterialTheme.typography.bodySmall)
+            } else {
+                Text(if (apps == null) "Checking…" else "${list.size} apps would be stopped. Switch on an app in Protected apps to keep it running.", style = MaterialTheme.typography.bodyMedium)
+                Button(onClick = { ask = "stop" }, enabled = !working && list.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text(if (working) "Working…" else "Stop all ${list.size} apps now") }
+                Text("Stop apps starting by themselves: tells Android not to let these apps run or launch in the background (it is Android's \"Restricted\" battery setting). Chat and email alerts from them may arrive late, so protect those apps first.", style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = { ask = "block" }, enabled = !working && list.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Stop ${list.size} apps from auto-starting") }
+                if (blocked > 0) OutlinedButton(onClick = {
+                    working = true
+                    scope.launch(Dispatchers.Main) {
+                        val n = withContext(Dispatchers.IO) { PerfTools.allowAutoStart(ctx) }
+                        blocked = PerfTools.autoStartBlockedCount(ctx); working = false
+                        note = if (n < 0) "Could not undo. ${ShizukuBridge.lastFailure} Nothing was changed." else "$n app(s) can start in the background again."
+                    }
+                }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Let $blocked apps auto-start again") }
+            }
+            if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    if (ask.isNotEmpty()) {
+        val stop = ask == "stop"
+        AlertDialog(
+            onDismissRequest = { ask = "" },
+            title = { Text(if (stop) "Stop ${list.size} apps?" else "Block auto-start for ${list.size} apps?") },
+            text = { Text(if (stop) "They close now and start again when you open them. Unsaved work in them is lost. Protected apps stay running." else "They will not run or start in the background until you tap \"Let apps auto-start again\". Protected apps are skipped.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    ask = ""; working = true; note = "Working. This can take a minute or two for many apps."
+                    scope.launch(Dispatchers.Main) {
+                        val n = withContext(Dispatchers.IO) { if (stop) PerfTools.stopAll(ctx, list.map { it.pkg }) else PerfTools.blockAutoStart(ctx, list.map { it.pkg }) }
+                        blocked = PerfTools.autoStartBlockedCount(ctx); working = false
+                        note = if (n < 0) "Could not finish. ${ShizukuBridge.lastFailure} Nothing was changed." else if (stop) "$n app(s) stopped." else "$n app(s) can no longer start themselves. The rest were already blocked or Android refused them."
+                    }
+                }, modifier = Modifier.heightIn(min = 44.dp)) { Text(if (stop) "Stop them" else "Block auto-start") }
+            },
+            dismissButton = { TextButton(onClick = { ask = "" }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Cancel") } },
+        )
     }
 }
 

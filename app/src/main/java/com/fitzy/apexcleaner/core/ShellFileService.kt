@@ -51,13 +51,33 @@ class ShellFileService : IShellFiles.Stub() {
         PerfRules.isPackageName(pkg) && pkg !in ProtectedApps.ALWAYS_PROTECTED && !PerfRules.looksLikeAlarmApp(pkg) && PerfRules.allowedBuckets.containsKey(bucket) &&
             run(arrayOf("am", "set-standby-bucket", pkg, bucket)).isBlank()
 
+    override fun lastOutput(): String = last
+
+    override fun forceStop(pkg: String): Boolean =
+        mayTouch(pkg) && run(arrayOf("am", "force-stop", pkg)).isBlank()
+
+    override fun setBackgroundBlocked(pkg: String, blocked: Boolean): Boolean {
+        if (!mayTouch(pkg)) return false
+        run(arrayOf("cmd", "appops", "set", pkg, "RUN_ANY_IN_BACKGROUND", if (blocked) "ignore" else "default"))
+        return getBackgroundBlocked(pkg) == (if (blocked) 1 else 0)
+    }
+
+    override fun getBackgroundBlocked(pkg: String): Int =
+        if (!PerfRules.isPackageName(pkg)) -1
+        else run(arrayOf("cmd", "appops", "get", pkg, "RUN_ANY_IN_BACKGROUND")).let { if (it.contains("RUN_ANY_IN_BACKGROUND")) (if (PerfRules.backgroundBlocked(it)) 1 else 0) else -1 }
+
+    /** Same refusals as sleep: bad names, clock/system/push/helper apps, alarm-looking names. */
+    private fun mayTouch(pkg: String) = PerfRules.isPackageName(pkg) && pkg !in ProtectedApps.ALWAYS_PROTECTED && !PerfRules.looksLikeAlarmApp(pkg)
+
     override fun memoryByProcess(): Array<String> =
         PerfRules.parseMeminfo(run(arrayOf("dumpsys", "meminfo"))).take(80).map { "${it.kb}\t${it.process}" }.toTypedArray()
+
+    @Volatile private var last = ""
 
     private fun run(cmd: Array<String>): String = runCatching {
         val p = ProcessBuilder(*cmd).redirectErrorStream(true).start()
         p.inputStream.bufferedReader().readText().also { p.waitFor() }
-    }.getOrDefault("error")
+    }.getOrDefault("error").also { last = it.trim().take(160) }
 
     companion object {
         const val DATA_ROOT = "/storage/emulated/0/Android/data"

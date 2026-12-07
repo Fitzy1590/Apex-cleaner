@@ -57,7 +57,21 @@ object PerfRules {
     fun isPackageName(s: String) = s.length <= 200 && pkgRe.matches(s)
 
     fun bucketName(n: Int): String? = allowedBuckets.entries.firstOrNull { it.value == n }?.key
-    fun parseBucket(out: String): Int = out.trim().toIntOrNull() ?: -1
+    /** Reads the answer of `am get-standby-bucket`: a bare number, or text such as "40" / "RARE" / "bucket: 40". -1 = unreadable. */
+    fun parseBucket(out: String): Int {
+        val t = out.trim()
+        t.toIntOrNull()?.let { return it }
+        Regex("\\b(10|20|30|40|45)\\b").find(t)?.let { return it.value.toInt() }
+        val names = mapOf("ACTIVE" to 10, "WORKING_SET" to 20, "FREQUENT" to 30, "RARE" to 40, "RESTRICTED" to 45)
+        return names.entries.firstOrNull { Regex("\\b${it.key}\\b", RegexOption.IGNORE_CASE).containsMatchIn(t) }?.value ?: -1
+    }
+
+    /** Stop-all list: user-installed apps with a launcher icon, minus protected apps, alarm/clock apps and this app. */
+    fun stoppable(apps: List<AppLite>, protectedPkgs: Set<String>): List<AppLite> =
+        apps.filter { !it.isSystem && it.pkg !in protectedPkgs && !looksLikeAlarmApp(it.pkg) }.sortedBy { it.label.lowercase() }
+
+    /** True if `cmd appops get ... RUN_ANY_IN_BACKGROUND` says the app is blocked from running in the background. */
+    fun backgroundBlocked(out: String): Boolean = Regex("RUN_ANY_IN_BACKGROUND\\s*:\\s*(ignore|deny|errored)", RegexOption.IGNORE_CASE).containsMatchIn(out)
 
     /** One process from "dumpsys meminfo": memory in KB (PSS). */
     data class ProcMem(val process: String, val kb: Long) { val pkg: String get() = process.substringBefore(':') }

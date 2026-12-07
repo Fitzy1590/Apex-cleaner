@@ -28,7 +28,7 @@ Android system optimizer: safe storage cleaner, quiet background tuner, no-kill 
 
 ## Hard safety rules (never break)
 1. Never delete `shared_prefs`, `databases`, logins/tokens or settings. All deletes go through `PathGuard`; keep `PathGuardTest` passing.
-2. Never force-stop or kill other apps. No killer loops.
+2. Never force-stop or kill other apps, except the owner-requested Stop apps tool (2026-12-07): one tap, with a confirm, via the helper, never on protected apps. No killer loops, no automatic stopping.
 3. Protected apps (alarm, clock and timer apps, notification listeners, widgets, launchers, media, user whitelist) are never interrupted or put to sleep.
 4. Heavy work only via WorkManager with charging + idle constraints.
 5. Charging: only pause this app's own work; never claim it can cut charger power.

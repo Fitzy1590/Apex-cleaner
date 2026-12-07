@@ -33,4 +33,16 @@ interface IShellFiles {
 
     /** "kb<TAB>process" lines from the phone's memory report, biggest first (read only). */
     String[] memoryByProcess() = 10;
+
+    /** Last text a helper command printed (for plain-words failure reasons). */
+    String lastOutput() = 11;
+
+    /** Android's own "Force stop" for one app. Refuses clock, system, push and helper apps. */
+    boolean forceStop(String pkg) = 12;
+
+    /** Blocks (true) or restores (false) an app's permission to run or auto-start in the background. Refuses the same apps. */
+    boolean setBackgroundBlocked(String pkg, boolean blocked) = 13;
+
+    /** 1 = background run blocked, 0 = allowed, -1 = unknown. */
+    int getBackgroundBlocked(String pkg) = 14;
 }
