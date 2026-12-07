@@ -98,7 +98,7 @@ object PerfTools {
                     if (PerfRules.bucketName(was) == null) unreadable++
                     else if (was >= target) already++
                     else if (svc.setStandbyBucket(p, level) && svc.getStandbyBucket(p) >= target) { before += "$p|$was"; prefs(ctx).edit().putStringSet(SLEPT, before.toSet()).apply(); n++ }
-                    else { refused++; if (why.isEmpty()) why = svc.lastOutput() }
+                    else { refused++; if (why.isEmpty()) why = svc.lastOutput(); DiagLog.log(ctx, "sleep", "$p refused: ${svc.lastOutput()}") }
                 }.onFailure { refused++ }
             }
             n
@@ -128,12 +128,14 @@ object PerfTools {
     fun stopAll(ctx: Context, pkgs: List<String>): Int {
         val prot = protectedSet(ctx)
         val list = pkgs.filter { it !in prot && !PerfRules.looksLikeAlarmApp(it) }
-        lastStopTried = list.size
-        return ShizukuBridge.withService(ctx) { svc -> list.count { p -> runCatching { svc.forceStop(p) }.getOrDefault(false) } } ?: -1
+        lastStopTried = list.size; lastStopWhy = ""
+        DiagLog.log(ctx, "stop", "start, ${list.size} apps")
+        return ShizukuBridge.withService(ctx) { svc -> list.count { p -> runCatching { svc.forceStop(p) }.getOrDefault(false).also { ok -> if (!ok) { val w = svc.lastOutput(); if (lastStopWhy.isEmpty()) lastStopWhy = w; DiagLog.log(ctx, "stop", "$p refused: $w") } } } } ?: -1.also { DiagLog.log(ctx, "stop", "helper not ready: ${ShizukuBridge.lastFailure}") }
     }
 
     /** How many apps the last [stopAll] tried; the rest came back or were refused. */
     @Volatile var lastStopTried: Int = 0
+    @Volatile var lastStopWhy: String = ""
 
     /** Stops the given apps from running or starting themselves in the background (Android's "Restricted" background setting). Remembered so [allowAutoStart] can undo it. -1 = helper not ready. */
     fun blockAutoStart(ctx: Context, pkgs: List<String>): Int {
