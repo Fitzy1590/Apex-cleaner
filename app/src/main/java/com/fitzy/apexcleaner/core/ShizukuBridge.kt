@@ -58,7 +58,7 @@ object ShizukuBridge {
             override fun onServiceDisconnected(name: ComponentName) {}
         }
         val args = Shizuku.UserServiceArgs(ComponentName(ctx.packageName, ShellFileService::class.java.name))
-            .daemon(false).processNameSuffix("files").version(4)
+            .daemon(false).processNameSuffix("files").version(5)
         return try {
             Shizuku.bindUserService(args, conn)
             if (!latch.await(15, TimeUnit.SECONDS)) { lastFailure = "The helper took too long to start. Open the helper app and try again."; null }

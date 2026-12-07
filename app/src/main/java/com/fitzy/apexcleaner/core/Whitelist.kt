@@ -28,7 +28,7 @@ class WhitelistStore(context: Context) {
 /**
  * Works out which apps must never be interrupted: launchers, notification listeners,
  * widget hosts, media apps, alarm apps, plus anything the user whitelisted.
- * This app never force-stops anything; the list also guards any future tuning action.
+ * Only the owner-approved Stop apps tool (Apps tab) force-stops anything, and it skips every app here.
  */
 class ProtectedApps(private val context: Context, private val store: WhitelistStore) {
 
@@ -61,6 +61,10 @@ class ProtectedApps(private val context: Context, private val store: WhitelistSt
         // Alarm, timer and clock apps (owner rule 2026-12-07): anything that answers Android's alarm requests.
         listOf("android.intent.action.SET_ALARM", "android.intent.action.SHOW_ALARMS", "android.intent.action.SET_TIMER", "android.intent.action.SHOW_TIMERS")
             .forEach { a -> runCatching { pm.queryIntentActivities(Intent(a), PackageManager.MATCH_ALL).forEach { out += it.activityInfo.packageName } } }
+        // Keyboard and accessibility helpers are never stopped either.
+        Settings.Secure.getString(context.contentResolver, "default_input_method")?.substringBefore('/')?.takeIf { it.isNotEmpty() }?.let { out += it }
+        Settings.Secure.getString(context.contentResolver, "enabled_accessibility_services")
+            ?.split(':')?.mapNotNull { android.content.ComponentName.unflattenFromString(it)?.packageName }?.let { out += it }
         out += ALWAYS_PROTECTED.filter { runCatching { pm.getPackageInfo(it, 0) }.isSuccess }
         return out
     }
@@ -92,6 +96,7 @@ class ProtectedApps(private val context: Context, private val store: WhitelistSt
             "com.google.android.deskclock", "com.sec.android.app.clockpackage",
             "com.android.deskclock", "com.android.systemui",
             "com.google.android.gms", "com.google.android.gsf",
+            "moe.shizuku.privileged.api",
         )
     }
 }

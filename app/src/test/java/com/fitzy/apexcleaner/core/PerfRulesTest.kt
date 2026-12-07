@@ -46,5 +46,25 @@ class PerfRulesTest {
         assertEquals(10, PerfRules.parseBucket("10\n")); assertEquals(-1, PerfRules.parseBucket("error"))
     }
 
+    @Test fun bucketAnswerIsReadFromNumbersOrNames() {
+        assertEquals(40, PerfRules.parseBucket("bucket: 40")); assertEquals(45, PerfRules.parseBucket("RESTRICTED")); assertEquals(-1, PerfRules.parseBucket(""))
+    }
+
+    @Test fun stopListSkipsSystemProtectedAndAlarmApps() {
+        fun app(p: String, sys: Boolean = false) = AppLite(p, p, 0, 0, 0, sys)
+        val list = PerfRules.stoppable(
+            listOf(app("com.game.fun"), app("com.android.settings", true), app("com.chat.app"), app("com.bank.app"), app("com.cool.clock"), app("com.other.alarmy")),
+            setOf("com.chat.app", "com.bank.app"),
+        )
+        assertEquals(listOf("com.game.fun"), list.map { it.pkg })
+    }
+
+    @Test fun helperIsNeverStopped() = assertTrue("moe.shizuku.privileged.api" in ProtectedApps.ALWAYS_PROTECTED)
+
+    @Test fun backgroundBlockIsReadFromAppopsText() {
+        assertTrue(PerfRules.backgroundBlocked("RUN_ANY_IN_BACKGROUND: ignore"))
+        assertFalse(PerfRules.backgroundBlocked("RUN_ANY_IN_BACKGROUND: allow"))
+    }
+
     @Test fun snappyScaleIsAcceptedByTheHelper() = assertTrue(InstantModeRules.isValidScale("0.5"))
 }

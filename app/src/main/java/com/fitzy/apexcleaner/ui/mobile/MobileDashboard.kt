@@ -265,6 +265,7 @@ fun MobileDashboard(
                 }
                 }
                 if (tab == 3) {
+                item { StopAppsCard(state.helper) }
                 item { MemoryHogsCard(state.helper) }
                 item { SleepyAppsCard(state.helper) }
                 item { HungryAppsCard() }

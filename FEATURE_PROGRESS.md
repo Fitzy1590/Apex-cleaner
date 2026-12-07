@@ -361,3 +361,11 @@ Build check PASSED (compile, lint, unit tests) after installing Android SDK 35 o
 - [x] 8 more unit checks (`SpaceToolsTest`).
 - [ ] Real-device check: Check memory use (helper running), Deep sleep then Wake, scans on Storage tab (needs All files access), delete one small test file from each.
 - [ ] Limits: not on TV; chat folders differ by phone, so a kind that finds nothing is simply hidden.
+
+## Stop apps + sleep diagnosis (2026-12-07, owner request)
+- [x] Apps tab: new "Stop apps" card. "Stop all N apps now" (confirm first) uses Android's own Force stop on every installed app that is not protected. Your Protected apps list is the whitelist. Also never touched: alarm/clock/timer, launchers, widgets, media, banking, keyboard, accessibility apps, the helper.
+- [x] "Stop N apps from auto-starting": sets Android's Restricted background setting per app (remembered); "Let apps auto-start again" undoes it. Chat/email alerts from those apps may arrive late, so protect them first.
+- [x] Sleepy apps: result now says how many were already resting, unreadable, or refused, plus Android's own reason. Standby level answer is read more flexibly and each change is checked after it is made. Helper version 4 to 5.
+- [x] Safety rule 2 in CLAUDE.md updated for this owner-approved exception. 4 new unit checks.
+- [ ] Not build-checked (cloud cannot reach Maven Central); the GitHub build checks it.
+- [ ] Real-device check: Stop all (helper running), auto-start block then undo, Sleepy apps message after tapping.

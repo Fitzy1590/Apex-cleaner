@@ -18,7 +18,7 @@ data class HogApp(val pkg: String, val label: String, val kb: Long)
 data class HungryApp(val pkg: String, val label: String, val backgroundBytes: Long, val serviceStarts: Int)
 
 /**
- * Performance helpers. Nothing here closes or force-stops an app. Sleepy Apps only lowers Android's own activity level
+ * Performance helpers. Only [stopAll] (owner request 2026-12-07, never for protected apps) force-stops apps. Sleepy Apps only lowers Android's own activity level
  * (through the Shizuku helper) and remembers the old level so it can be put back.
  */
 object PerfTools {
@@ -88,20 +88,74 @@ object PerfTools {
         // Defence in depth: protected apps (alarms, clocks, launchers, listeners, widgets, media, banking, whitelist) are dropped here too.
         val prot = protectedSet(ctx)
         val list = pkgs.filter { it !in prot && !PerfRules.looksLikeAlarmApp(it) }
+        var already = 0; var unreadable = 0; var refused = 0; var why = ""
+        val r = ShizukuBridge.withService(ctx) { svc ->
+            var n = 0
+            for (p in list) {
+                if (before.any { it.startsWith("$p|") }) { already++; continue }
+                runCatching {
+                    val was = svc.getStandbyBucket(p)
+                    if (PerfRules.bucketName(was) == null) unreadable++
+                    else if (was >= target) already++
+                    else if (svc.setStandbyBucket(p, level) && svc.getStandbyBucket(p) >= target) { before += "$p|$was"; prefs(ctx).edit().putStringSet(SLEPT, before.toSet()).apply(); n++ }
+                    else { refused++; if (why.isEmpty()) why = svc.lastOutput() }
+                }.onFailure { refused++ }
+            }
+            n
+        }
+        lastSleepReport = buildString {
+            append("$already already resting")
+            if (unreadable > 0) append(", $unreadable could not be read")
+            if (refused > 0) append(", $refused refused by Android")
+            append(".")
+            if (why.isNotEmpty()) append(" Android said: $why")
+        }
+        return r ?: -1
+    }
+
+    /** Plain-words breakdown of the last [sleep] call. */
+    @Volatile var lastSleepReport: String = ""
+
+    // ---- Stop apps ----
+    private const val NOBG = "no_background"
+
+    /** Apps the Stop tool may touch: user-installed, launchable, not protected, not whitelisted, not alarm/clock. */
+    fun stoppable(ctx: Context): List<AppLite> = PerfRules.stoppable(installedApps(ctx, false), protectedSet(ctx))
+
+    fun autoStartBlockedCount(ctx: Context) = prefs(ctx).getStringSet(NOBG, emptySet()).orEmpty().size
+
+    /** Android's "Force stop" for each app (owner request 2026-12-07). Protected apps are dropped again here and in the helper. Returns how many were stopped, or -1 if the helper is not ready. */
+    fun stopAll(ctx: Context, pkgs: List<String>): Int {
+        val prot = protectedSet(ctx)
+        val list = pkgs.filter { it !in prot && !PerfRules.looksLikeAlarmApp(it) }
+        return ShizukuBridge.withService(ctx) { svc -> list.count { p -> runCatching { svc.forceStop(p) }.getOrDefault(false) } }
+    }
+
+    /** Stops the given apps from running or starting themselves in the background (Android's "Restricted" background setting). Remembered so [allowAutoStart] can undo it. -1 = helper not ready. */
+    fun blockAutoStart(ctx: Context, pkgs: List<String>): Int {
+        val prot = protectedSet(ctx)
+        val list = pkgs.filter { it !in prot && !PerfRules.looksLikeAlarmApp(it) }
+        val done = prefs(ctx).getStringSet(NOBG, emptySet()).orEmpty().toMutableSet()
         return ShizukuBridge.withService(ctx) { svc ->
             var n = 0
             for (p in list) {
-                if (before.any { it.startsWith("$p|") }) continue
-                val ok = runCatching {
-                    val was = svc.getStandbyBucket(p)
-                    if (PerfRules.bucketName(was) == null || was >= target) false
-                    else if (svc.setStandbyBucket(p, level)) { before += "$p|$was"; prefs(ctx).edit().putStringSet(SLEPT, before.toSet()).apply(); true }
-                    else false
-                }.getOrDefault(false)
-                if (ok) n++
+                if (p in done) continue
+                if (runCatching { svc.setBackgroundBlocked(p, true) }.getOrDefault(false)) { done += p; prefs(ctx).edit().putStringSet(NOBG, done.toSet()).apply(); n++ }
             }
             n
-        } ?: -1
+        }
+    }
+
+    /** Puts every app's background permission back to Android's normal setting. -1 = helper not ready. */
+    fun allowAutoStart(ctx: Context): Int {
+        val saved = prefs(ctx).getStringSet(NOBG, emptySet()).orEmpty()
+        if (saved.isEmpty()) return 0
+        val left = saved.toMutableSet()
+        return ShizukuBridge.withService(ctx) { svc ->
+            var n = 0
+            for (p in saved) if (runCatching { svc.setBackgroundBlocked(p, false) }.getOrDefault(false)) { left -= p; n++; prefs(ctx).edit().putStringSet(NOBG, left.toSet()).apply() }
+            n
+        }
     }
 
     /** Puts every sleeping app back at the level it had. Returns how many were restored, or -1 if the helper is not ready. Progress is saved per app. */
