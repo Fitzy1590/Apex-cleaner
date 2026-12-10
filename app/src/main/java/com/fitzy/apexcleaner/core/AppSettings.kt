@@ -67,4 +67,8 @@ object AppSettings {
     /** Soft chime when charging reaches the limit. Off by default. */
     fun chargeChime(ctx: Context) = p(ctx).getBoolean("charge_chime", false)
     fun setChargeChime(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("charge_chime", on).apply()
+
+    /** Night data pause: after 30 minutes of screen-off, apps in the shield wait for the connection. Off by default. */
+    fun nightPause(ctx: Context) = p(ctx).getBoolean("night_pause", false)
+    fun setNightPause(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("night_pause", on).apply()
 }

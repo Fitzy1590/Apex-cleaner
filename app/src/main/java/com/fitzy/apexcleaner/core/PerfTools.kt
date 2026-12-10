@@ -130,7 +130,8 @@ object PerfTools {
         val list = pkgs.filter { it !in prot && !PerfRules.looksLikeAlarmApp(it) }
         lastStopTried = list.size; lastStopWhy = ""
         DiagLog.log(ctx, "stop", "start, ${list.size} apps")
-        return ShizukuBridge.withService(ctx) { svc -> list.count { p -> runCatching { svc.forceStop(p) }.getOrDefault(false).also { ok -> if (!ok) { val w = svc.lastOutput(); if (lastStopWhy.isEmpty()) lastStopWhy = w; DiagLog.log(ctx, "stop", "$p refused: $w") } } }.also { n -> lastStopDone = n; DiagLog.log(ctx, "stop", "done, $n of ${list.size} stopped") } } ?: -1.also { DiagLog.log(ctx, "stop", "helper not ready: ${ShizukuBridge.lastFailure}") }
+        val proofBefore = PeakTools.snap(ctx)
+        return ShizukuBridge.withService(ctx) { svc -> list.count { p -> runCatching { svc.forceStop(p) }.getOrDefault(false).also { ok -> if (!ok) { val w = svc.lastOutput(); if (lastStopWhy.isEmpty()) lastStopWhy = w; DiagLog.log(ctx, "stop", "$p refused: $w") } } }.also { n -> lastStopDone = n; DiagLog.log(ctx, "stop", "done, $n of ${list.size} stopped"); Thread.sleep(1500); PeakTools.saveProof(ctx, "Stop apps", proofBefore, PeakTools.snap(ctx)) } } ?: -1.also { DiagLog.log(ctx, "stop", "helper not ready: ${ShizukuBridge.lastFailure}") }
     }
 
     /** How many apps the last [stopAll] tried; the rest came back or were refused. */
@@ -197,7 +198,7 @@ object PerfTools {
 
     // ---- Hungry apps (read only) ----
     /** Data used while an app was not on screen over the last 7 days, plus how often it started background services. Best effort. */
-    fun hungry(ctx: Context): List<HungryApp> {
+    fun hungry(ctx: Context, limit: Int = 8): List<HungryApp> {
         val now = System.currentTimeMillis()
         val start = now - 7 * DAY
         val perUid = HashMap<Int, Long>()
@@ -225,6 +226,6 @@ object PerfTools {
             .map { HungryApp(it.packageName, it.loadLabel(pm).toString(), perUid[it.uid] ?: 0L, starts[it.packageName] ?: 0) }
             .filter { it.backgroundBytes >= (5L shl 20) || it.serviceStarts >= 20 }
             .sortedByDescending { it.backgroundBytes }
-            .take(8)
+            .take(limit)
     }
 }

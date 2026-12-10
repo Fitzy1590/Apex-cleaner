@@ -88,6 +88,10 @@ object PerfRules {
     fun memoryByApp(procs: List<ProcMem>): List<Pair<String, Long>> =
         procs.groupBy { it.pkg }.map { (k, v) -> k to v.sumOf { it.kb } }.sortedByDescending { it.second }
 
+    /** Apps worth asking to tidy up: not protected, not alarm/clock looking. */
+    fun trimTargets(pkgs: List<String>, protectedPkgs: Set<String>): List<String> =
+        pkgs.filter { it !in protectedPkgs && !looksLikeAlarmApp(it) && isPackageName(it) }
+
     private val videoExt = setOf("mp4", "mkv", "mov", "avi", "3gp", "webm", "m4v")
     enum class FileFilter { All, Videos, Downloads, Old }
 

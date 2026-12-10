@@ -91,6 +91,14 @@ class ShellFileService : IShellFiles.Stub() {
     override fun memoryByProcess(): Array<String> =
         PerfRules.parseMeminfo(run(arrayOf("dumpsys", "meminfo"))).take(80).map { "${it.kb}\t${it.process}" }.toTypedArray()
 
+    /** Asks one app to give back spare memory (Android's own trim request). Never closes it. Same refusals as sleep. */
+    override fun trimMemory(pkg: String): Boolean =
+        mayTouch(pkg) && run(arrayOf("am", "send-trim-memory", "--user", "0", pkg, "BACKGROUND")).isBlank()
+
+    /** "wakeups<TAB>package" lines from Android's alarm report, most first (read only). */
+    override fun wakeups(): Array<String> =
+        DrainRules.parseWakeups(run(arrayOf("dumpsys", "alarm"))).take(60).map { "${it.wakeups}\t${it.pkg}" }.toTypedArray()
+
     @Volatile private var last = ""
 
     private fun run(cmd: Array<String>): String = runCatching {

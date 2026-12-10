@@ -373,3 +373,16 @@ Build check PASSED (compile, lint, unit tests) after installing Android SDK 35 o
 - [x] Stop apps now says WHY when apps are not stopped (Android's own reply, or "still running after Force stop"). Owner screenshot 2026-12-07 showed 0 of 173 stopped. Not build-checked here. Real-device check: tap Stop all, send me the reason in brackets.
 - [x] Diagnostic log (Settings, bottom): switch (off by default, no cost while off) + "Send diagnostics" (one .txt: phone, app version, helper state, last Stop/Sleep reasons, saved log) + "Clear log". Passwords, tokens, cookies, keys are blanked. Log capped at 200 KB. Stop apps and Sleepy apps write one line per refused app. Not build-checked here.
 - [x] Stop apps report now shows how many were really stopped (diagnostics 2026-12-07 showed 1 refusal in 173, not 0 stopped). Not build-checked here (no Android toolchain in this sandbox).
+
+## Peak performance options (2026-12-10): owner voted YES on 7, built
+Voted yes: Mode presets, Gentle memory release, TV versions, Night data pause, Battery Drain Detective, Before/After proof, Make Apex lighter. Not chosen: Speed Boost, Heat Guard, Battery health trend, Finish-by-morning reminder, Weekly summary.
+- [x] Modes (Apps tab, TV Speed tab): Game / Work / Night set existing switches (smoothness, foreground boost, streaming priority, night pause, auto sleep); Off restores the earlier settings.
+- [x] Gentle memory release (Apps tab, TV): asks the biggest non-protected apps to hand back memory through the helper; nothing closed; says how many accepted and why others refused.
+- [x] Night data pause (Settings, phone + TV, off by default): after 30 min screen off, apps in the shield wait for the connection (about 24 KB/s down, 8 KB/s up; never dropped). Banking, push, streaming/game, protected apps exempt. Applies on next shield start.
+- [x] Battery drain detective (Apps tab, TV): wake-ups (helper, from the phone's alarm report) + background data + background starts; "Sleep it" or "Restrict it", both undoable.
+- [x] Before / after proof card: free memory and battery temperature around Gentle release and Stop apps. App open time is not measured (Android gives no reliable way); not shown.
+- [x] Make Apex lighter: start-up profile file + profile installer (faster launch) and an "Apex's own footprint" card (memory, 7-day data).
+- [x] Tests: `PeakRulesTest` (modes, night pause, wake-up parsing, advice, trim targets, proof text). Helper version 5 to 6 (two new helper calls).
+- [ ] Not build-checked here (no access to Android build downloads); the GitHub build checks it.
+- [ ] Real-device check: `am send-trim-memory` may be refused by Android on some phones; `dumpsys alarm` wake-up lines unconfirmed on a real phone; Night pause needs the shield tunnel on.
+- [ ] Limits: no battery percentage for Apex itself (Android shows it in Battery settings); R8 shrinking not turned on (risk with the helper); no drain alert notification yet, check is on demand.

@@ -231,6 +231,11 @@ fun TvDashboard(
                                 var fb by remember { androidx.compose.runtime.mutableStateOf(com.fitzy.apexcleaner.core.AppSettings.foregroundBoost(c)) }
                                 StatCard("Foreground boost", if (fb) "ON" else "OFF", "App on screen gets first call", onClick = { fb = !fb; com.fitzy.apexcleaner.core.AppSettings.setForegroundBoost(c, fb) })
                             }
+                            item {
+                                val c = androidx.compose.ui.platform.LocalContext.current
+                                var np by remember { androidx.compose.runtime.mutableStateOf(com.fitzy.apexcleaner.core.AppSettings.nightPause(c)) }
+                                StatCard("Night data pause", if (np) "ON" else "OFF", "Background apps wait while screen is off", onClick = { np = !np; com.fitzy.apexcleaner.core.AppSettings.setNightPause(c, np) })
+                            }
                         item { StatCard("Encrypted DNS", if (state.encryptedDns) "ON" else "OFF", "Private lookups", onClick = { onEncryptedDns(!state.encryptedDns) }) }
                             item { StatCard("Version", state.version, "Press to check for updates", onClick = onCheckUpdate) }
                         }
