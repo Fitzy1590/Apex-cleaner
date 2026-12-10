@@ -45,4 +45,10 @@ interface IShellFiles {
 
     /** 1 = background run blocked, 0 = allowed, -1 = unknown. */
     int getBackgroundBlocked(String pkg) = 14;
+
+    /** Asks one app to give back spare memory. Never closes it. Refuses clock, system, push and helper apps. */
+    boolean trimMemory(String pkg) = 15;
+
+    /** "wakeups<TAB>package" lines from the phone's alarm report (read only). */
+    String[] wakeups() = 16;
 }

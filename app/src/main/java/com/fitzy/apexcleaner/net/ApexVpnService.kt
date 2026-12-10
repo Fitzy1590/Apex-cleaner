@@ -60,6 +60,7 @@ class ApexVpnService : VpnService() {
     @Volatile private var priorityUids: Set<Int> = emptySet()
     private val tracker = ForegroundTracker()
     private var lastEvents = 0L
+    @Volatile private var screenOffSince = 0L
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) { stop(); return START_NOT_STICKY }
@@ -68,7 +69,7 @@ class ApexVpnService : VpnService() {
     }
 
     private fun start() {
-        val wantLimiter = com.fitzy.apexcleaner.core.AppSettings.limiter(this)
+        val wantLimiter = com.fitzy.apexcleaner.core.AppSettings.limiter(this) || com.fitzy.apexcleaner.core.AppSettings.nightPause(this)
         val limited = if (wantLimiter) runCatching { StreamingApps.limitedApps(this) }.getOrDefault(emptySet()) else emptySet()
         // Limiter mode: only the limited apps enter the tunnel (all their traffic, so it can be paced).
         // Priority apps, banking, push and system apps stay outside it and run at full speed.
@@ -159,7 +160,11 @@ class ApexVpnService : VpnService() {
                 if (vis != lastVisible) { visibleUids = uidsOf(vis); lastVisible = vis }
                 val isPri = { p: String -> p in priority || StreamingApps.looksLikeStreaming(p) }
                 val isHome = { p: String -> p in home }
-                down.setRate(LimiterPolicy.downRate(enabled, fg, isPri, boost, isHome)); up.setRate(LimiterPolicy.upRate(enabled, fg, isPri, boost, isHome))
+                val nowMs = System.currentTimeMillis()
+                if ((getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive) screenOffSince = 0L else if (screenOffSince == 0L) screenOffSince = nowMs
+                val night = com.fitzy.apexcleaner.core.NightPause.active(com.fitzy.apexcleaner.core.AppSettings.nightPause(this), screenOffSince, nowMs)
+                down.setRate(if (night) com.fitzy.apexcleaner.core.NightPause.DOWN else LimiterPolicy.downRate(enabled, fg, isPri, boost, isHome))
+                up.setRate(if (night) com.fitzy.apexcleaner.core.NightPause.UP else LimiterPolicy.upRate(enabled, fg, isPri, boost, isHome))
                 ShieldStats.limiting.value = down.rate > 0
                 if (++tick % 30 == 0) flows?.sweep()
                 if (tick % 300 == 0) { priority = StreamingApps.priorityApps(this); priorityUids = uidsOf(priority); home = homeApps() }

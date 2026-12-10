@@ -35,6 +35,9 @@ import com.fitzy.apexcleaner.core.AppSettings
 import com.fitzy.apexcleaner.core.HelperState
 import com.fitzy.apexcleaner.core.HungryApp
 import com.fitzy.apexcleaner.core.InstantMode
+import com.fitzy.apexcleaner.core.DrainReport
+import com.fitzy.apexcleaner.core.ModeRules
+import com.fitzy.apexcleaner.core.PeakTools
 import com.fitzy.apexcleaner.core.PerfRules
 import com.fitzy.apexcleaner.core.PerfTools
 import com.fitzy.apexcleaner.core.StorageLevel
@@ -64,9 +67,13 @@ fun LazyListScope.tvPerfItems(state: UiState, onClean: () -> Unit) {
             }
         }
     }
+    item { TvModes() }
     item { TvSmoothness() }
+    item { TvMemoryRelease(state.helper) }
+    item { TvProof() }
     item { TvSleepy(state.helper) }
     item { TvHungry() }
+    item { TvDrain(state.helper) }
     item { TvForgotten() }
 }
 
@@ -199,5 +206,84 @@ private fun TvForgotten() {
                 PerfCard(a.label, formatBytes(a.sizeBytes), "${PerfRules.idleDays(a, System.currentTimeMillis())} days unused") { PerfTools.askRemove(ctx, a.pkg) }
             }
         }
+    }
+}
+
+@Composable
+private fun TvModes() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var active by remember { mutableStateOf(PeakTools.activeMode(ctx)) }
+    var note by remember { mutableStateOf("One press sets several existing switches. Off puts your earlier settings back.") }
+    Section("Modes") {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.focusRestorer()) {
+            items(ModeRules.modes + "off") { m ->
+                PerfCard(ModeRules.label(m), if (active == m || (m == "off" && active.isEmpty())) "ON" else "OFF", ModeRules.blurb(m).ifEmpty { "Back to your own settings" }) {
+                    scope.launch(Dispatchers.Main) { note = withContext(Dispatchers.IO) { PeakTools.applyMode(ctx, m) }; active = PeakTools.activeMode(ctx) }
+                }
+            }
+        }
+        Text(note, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun TvMemoryRelease(helper: HelperState) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var note by remember { mutableStateOf("Asks the biggest apps to hand back spare memory. Nothing is closed.") }
+    Section("Gentle memory release") {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.focusRestorer()) {
+            item {
+                if (helper != HelperState.Ready) PerfCard("Gentle release", "Helper needed", "Start the helper app first") {}
+                else PerfCard("Gentle release", "Press", "Ask apps to tidy up") {
+                    scope.launch(Dispatchers.Main) {
+                        note = "Asking…"
+                        val r = withContext(Dispatchers.IO) { PeakTools.releaseMemory(ctx) }
+                        note = if (r == null) "The helper did not answer. Nothing was changed." else "${r.accepted} of ${r.tried} apps accepted." + (if (r.accepted < r.tried && r.why.isNotEmpty()) " Android said: ${r.why}" else "")
+                    }
+                }
+            }
+        }
+        Text(note, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun TvProof() {
+    val ctx = LocalContext.current
+    val p = PeakTools.lastProof(ctx)
+    Section("Before and after") {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.focusRestorer()) {
+            if (p == null) item { PerfCard("No result yet", "", "Run Gentle release or Stop apps first") {} }
+            else items(p.second) { PerfCard(p.first, "", it) {} }
+        }
+    }
+}
+
+@Composable
+private fun TvDrain(helper: HelperState) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val usage = PerfTools.usageGranted(ctx)
+    var report by remember { mutableStateOf<DrainReport?>(null) }
+    var note by remember { mutableStateOf("Press an app to sleep or restrict it (needs the helper). Undo from Sleepy apps.") }
+    LaunchedEffect(usage) { if (usage) report = withContext(Dispatchers.IO) { PeakTools.drain(ctx) } }
+    Section("Battery drain detective") {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.focusRestorer()) {
+            val r = report
+            if (!usage) item { UsageCard() }
+            else if (r == null) item { PerfCard("Checking…", "", "") {} }
+            else if (r.apps.isEmpty()) item { PerfCard("All quiet", "Nothing stands out", "Your apps are behaving") {} }
+            else items(r.apps, key = { it.pkg }) { a ->
+                PerfCard(a.label, a.advice.button, "${if (a.wakeups > 0) "${a.wakeups} wake-ups, " else ""}${formatBytes(a.bgBytes)} in background") {
+                    if (helper == HelperState.Ready) scope.launch(Dispatchers.Main) {
+                        val ok = withContext(Dispatchers.IO) { PeakTools.actOn(ctx, a) }
+                        note = if (ok) "${a.label}: done." else "${a.label}: Android did not accept it."
+                    } else note = "Start the helper app first."
+                }
+            }
+        }
+        Text(note, style = MaterialTheme.typography.bodyMedium)
     }
 }

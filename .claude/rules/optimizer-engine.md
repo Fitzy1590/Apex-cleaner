@@ -9,3 +9,4 @@ paths: ["app/src/main/java/**/core/**/*.kt"]
 - Skip any package where `ProtectedApps.isProtected` is true.
 - Background work: WorkManager; deep work requires charging + idle; honor `PowerPolicy.isPaused` and screen-off slowdown.
 - Keep the foreground service tiny: read-only checks, long intervals.
+- Gentle memory release (owner vote 2026-12-10) only sends Android's own trim request (`am send-trim-memory ... BACKGROUND`) through the helper; it never closes an app and skips protected, alarm/clock and helper apps (`PerfRules.trimTargets`, helper `mayTouch`). Drain detective actions reuse Sleepy apps / auto-start block (both undoable). Night data pause only paces by waiting (never drops) and never touches apps outside the tunnel.

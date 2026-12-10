@@ -265,10 +265,14 @@ fun MobileDashboard(
                 }
                 }
                 if (tab == 3) {
+                item { ModesCard() }
+                item { ProofCard() }
                 item { StopAppsCard(state.helper) }
                 item { MemoryHogsCard(state.helper) }
+                item { GentleMemoryCard(state.helper) }
                 item { SleepyAppsCard(state.helper) }
                 item { HungryAppsCard() }
+                item { DrainCard(state.helper) }
                 item { Text("Protected apps (never interrupted)", style = MaterialTheme.typography.titleMedium) }
                 items(state.apps, key = { it.pkg }) { AppRow(it, onToggleApp) }
                 }
@@ -285,6 +289,11 @@ fun MobileDashboard(
                         val c = LocalContext.current
                         var fb by remember { mutableStateOf(AppSettings.foregroundBoost(c)) }
                         SettingRow("Foreground boost", "The app you are using gets first call on the connection: apps working in the background share a generous slice (about 8 Mbps) until you open them. The app on screen, streaming and game apps, banking and your protected apps are never slowed, and nothing is slowed on the home screen. Works with Streaming priority on.", fb) { fb = it; AppSettings.setForegroundBoost(c, it) }
+                    }
+                    item {
+                        val c = LocalContext.current
+                        var np by remember { mutableStateOf(AppSettings.nightPause(c)) }
+                        SettingRow("Night data pause", "After the screen has been off for 30 minutes, apps in the shield wait for the connection instead of waking the phone; they catch up when you pick it up. Nothing is dropped. Banking, push alerts, streaming and game apps, and your protected apps are never paused. Applies the next time the shield is switched on.", np) { np = it; AppSettings.setNightPause(c, it) }
                     }
                     item { SettingRow("Encrypted DNS", "The shield looks up websites over a private connection. Turn off if a network blocks it.", state.encryptedDns, onEncryptedDns) }
                     item {
@@ -326,6 +335,7 @@ fun MobileDashboard(
                             }
                         }
                     }
+                    item { FootprintCard() }
                     item {
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
