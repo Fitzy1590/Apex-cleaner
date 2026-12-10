@@ -373,3 +373,8 @@ Build check PASSED (compile, lint, unit tests) after installing Android SDK 35 o
 - [x] Stop apps now says WHY when apps are not stopped (Android's own reply, or "still running after Force stop"). Owner screenshot 2026-12-07 showed 0 of 173 stopped. Not build-checked here. Real-device check: tap Stop all, send me the reason in brackets.
 - [x] Diagnostic log (Settings, bottom): switch (off by default, no cost while off) + "Send diagnostics" (one .txt: phone, app version, helper state, last Stop/Sleep reasons, saved log) + "Clear log". Passwords, tokens, cookies, keys are blanked. Log capped at 200 KB. Stop apps and Sleepy apps write one line per refused app. Not build-checked here.
 - [x] Stop apps report now shows how many were really stopped (diagnostics 2026-12-07 showed 1 refusal in 173, not 0 stopped). Not build-checked here (no Android toolchain in this sandbox).
+
+## Peak performance options, Phase 1 (2026-12-10): WAITING FOR VOTE
+- [x] Research done (Android app prepare/compile, thermal API, standby levels, battery info). Voting page with mock screens: `docs/apex-peak-vote.html`.
+- [ ] 11 options: Speed Boost, Heat Guard, Mode presets, Gentle memory release, TV versions, Night data pause, Battery Drain Detective, Battery health trend, Finish-by-morning reminder, Before/After proof, Weekly summary, Lighter Apex.
+- [ ] Nothing built yet; waiting for owner picks.
