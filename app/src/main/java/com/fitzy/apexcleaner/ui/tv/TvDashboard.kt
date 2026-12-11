@@ -237,6 +237,11 @@ fun TvDashboard(
                                 StatCard("Night data pause", if (np) "ON" else "OFF", "Background apps wait while screen is off", onClick = { np = !np; com.fitzy.apexcleaner.core.AppSettings.setNightPause(c, np) })
                             }
                         item { StatCard("Encrypted DNS", if (state.encryptedDns) "ON" else "OFF", "Private lookups", onClick = { onEncryptedDns(!state.encryptedDns) }) }
+                            item {
+                                val c = androidx.compose.ui.platform.LocalContext.current
+                                var rd by remember { androidx.compose.runtime.mutableStateOf(com.fitzy.apexcleaner.core.AppSettings.routerDns(c)) }
+                                StatCard("Fastest lookups", if (rd) "ON" else "OFF", "Uses your network's server first", onClick = { rd = !rd; com.fitzy.apexcleaner.core.AppSettings.setRouterDns(c, rd) })
+                            }
                             item { StatCard("Version", state.version, "Press to check for updates", onClick = onCheckUpdate) }
                         }
                     }

@@ -60,5 +60,5 @@ object ShieldRules {
         runCatching { file(ctx).writeText(history.toLines().joinToString("\n")) }
     }
 
-    fun clearHistory(ctx: Context) { history.forget(); file(ctx).delete() }
+    fun clearHistory(ctx: Context) { history.forget(); file(ctx).delete(); runCatching { java.io.File(ctx.filesDir, "dns_cache.bin").delete() } }
 }

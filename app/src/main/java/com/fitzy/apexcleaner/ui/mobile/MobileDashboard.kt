@@ -298,6 +298,11 @@ fun MobileDashboard(
                     item { SettingRow("Encrypted DNS", "The shield looks up websites over a private connection. Turn off if a network blocks it.", state.encryptedDns, onEncryptedDns) }
                     item {
                         val c = LocalContext.current
+                        var rd by remember { mutableStateOf(AppSettings.routerDns(c)) }
+                        SettingRow("Fastest lookups (use my network's server)", "Asks your Wi-Fi or mobile network's own lookup server first. Usually the quickest, but those lookups are not private. The private lookup still backs it up if the network is slow. Off by default.", rd) { rd = it; AppSettings.setRouterDns(c, it) }
+                    }
+                    item {
+                        val c = LocalContext.current
                         var nx by remember { mutableStateOf(AppSettings.nxdomainReply(c)) }
                         SettingRow("Collapse blocked ads", "Blocked ad names are answered \"this site does not exist\", so most apps drop the ad slot instead of showing an empty frame. Turn off if an app misbehaves.", nx) { nx = it; AppSettings.setNxdomainReply(c, it) }
                         var sidestep by remember { mutableStateOf(AppSettings.blockSidestep(c)) }
