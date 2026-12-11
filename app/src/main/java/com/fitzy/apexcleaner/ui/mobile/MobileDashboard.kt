@@ -271,6 +271,7 @@ fun MobileDashboard(
                 item { MemoryHogsCard(state.helper) }
                 item { GentleMemoryCard(state.helper) }
                 item { SleepyAppsCard(state.helper) }
+                item { DebloatCard(state.helper) }
                 item { HungryAppsCard() }
                 item { DrainCard(state.helper) }
                 item { Text("Protected apps (never interrupted)", style = MaterialTheme.typography.titleMedium) }

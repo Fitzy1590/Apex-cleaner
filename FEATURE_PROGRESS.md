@@ -395,3 +395,18 @@ Voted yes: Mode presets, Gentle memory release, TV versions, Night data pause, B
 - [x] New switch "Fastest lookups" (phone Settings + TV card, off by default): asks the Wi-Fi/mobile network's own server first. Not encrypted.
 - [x] Tests: `DnsSpeedTest` (stale serve, refresh timing, save/load, racing, failures).
 - [ ] Not build-checked or run on a device (no Android SDK here). Check: DoH by address (1.1.1.1 / 8.8.8.8) works on your networks; time first-time lookups before/after.
+
+## Debloater + TV ad-shield review (2026-12-11)
+- [x] Debloater card (Apps tab, phone): read-only scan of preinstalled system apps, sorted into Safe to turn off / Check first (not offered) / Keep on. Only a short explicit list (Facebook, Netflix, Amazon preinstalls) can be turned off. Calls, messages, keyboard, launcher, clock, alarms, push, protected and Apex/helper apps are never offered.
+- [x] Turn off = Android's own "disable for this user" through the Shizuku helper (helper version 6 to 7, new call 17). Nothing is uninstalled. Confirm dialog first; each change is checked with `pm list packages -d`. "Turn back on" undoes everything this card turned off.
+- [x] Tests: `DebloatRulesTest` (safe list, keep rules, critical names, mayDisable guard, parser).
+- [ ] Not build-checked: no Android SDK on this cloud machine. Run `./gradlew check` on the GitHub build.
+- [ ] Not done: services and receivers (components) are not scanned; only whole packages. TV has no Debloater card.
+- [ ] Real-device check: scan on a phone, turn off one safe app with helper running, confirm it disappears from the launcher, then Turn back on.
+- [ ] Limits: the safe list is short and hand-picked; add more only after checking each package on a real phone.
+
+### TV ad-shield review (2026-12-11), findings, no code change yet
+- [PLAUSIBLE] TV-maker tracking names sit in the starter block list (`SafeLists.kt` line 83): `samsungacr.com`, `samsungads.com`, `lgsmartad.com`, `lgtvsdp.com`, `tvinteractive.tv`. `lgtvsdp.com` may be LG's TV platform service, so blocking it could stop LG TV features or apps. Needs a log of which app broke and the blocked name.
+- [PLAUSIBLE] `ApexVpnService` runs all DNS on one fixed pool of 8 threads (`pool`), and each lookup can wait on a network server. Many slow lookups at once can queue every app's DNS behind them, which looks like apps hanging.
+- [UNCERTAIN] `ApexVpnService.start()` is called with a bare `startService` from a notification action (`Notifications.kt` ~line 150). Android can refuse starts from the background; no crash seen in code, not confirmed.
+- [UNKNOWN] The actual TV crash cause. No crash log was in the repo; need the app name, what stopped, and the Logs tab entry for it.
