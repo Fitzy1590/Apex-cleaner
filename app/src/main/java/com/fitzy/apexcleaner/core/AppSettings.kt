@@ -20,6 +20,10 @@ object AppSettings {
     fun encryptedDns(ctx: Context) = p(ctx).getBoolean("doh", true)
     fun setEncryptedDns(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("doh", on).apply()
 
+    /** Ask the lookup server of the Wi-Fi or mobile network first (fastest, but those lookups are not encrypted). Off by default. */
+    fun routerDns(ctx: Context) = p(ctx).getBoolean("router_dns", false)
+    fun setRouterDns(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("router_dns", on).apply()
+
     /** Blocked names answered "this site does not exist" (most ad kits then report "no ad" and collapse the slot). On by default. */
     fun nxdomainReply(ctx: Context) = p(ctx).getBoolean("nxdomain", true)
     fun setNxdomainReply(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("nxdomain", on).apply()

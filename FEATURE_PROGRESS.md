@@ -386,3 +386,12 @@ Voted yes: Mode presets, Gentle memory release, TV versions, Night data pause, B
 - [ ] Not build-checked here (no access to Android build downloads); the GitHub build checks it.
 - [ ] Real-device check: `am send-trim-memory` may be refused by Android on some phones; `dumpsys alarm` wake-up lines unconfirmed on a real phone; Night pause needs the shield tunnel on.
 - [ ] Limits: no battery percentage for Apex itself (Android shows it in Battery settings); R8 shrinking not turned on (risk with the helper); no drain alert notification yet, check is on demand.
+
+## Fast DNS lookups (owner request 2026-12-11)
+- [x] Lookups race: first server at once, backup servers only if slow or failed (no more 3 s waits). Encrypted lookups use two encrypted servers (Cloudflare, Google) by address.
+- [x] Encrypted connections kept warm (small ping every 45 s while the screen is on, and at shield start).
+- [x] Answers that just ran out are still handed over instantly while a fresh one is fetched (up to 6 h, 20 s life).
+- [x] Busy names refreshed just before they run out; cache saved to disk and reloaded at start so a restart is not cold; "Clear network log" also deletes it.
+- [x] New switch "Fastest lookups" (phone Settings + TV card, off by default): asks the Wi-Fi/mobile network's own server first. Not encrypted.
+- [x] Tests: `DnsSpeedTest` (stale serve, refresh timing, save/load, racing, failures).
+- [ ] Not build-checked or run on a device (no Android SDK here). Check: DoH by address (1.1.1.1 / 8.8.8.8) works on your networks; time first-time lookups before/after.
