@@ -99,6 +99,18 @@ class ShellFileService : IShellFiles.Stub() {
     override fun wakeups(): Array<String> =
         DrainRules.parseWakeups(run(arrayOf("dumpsys", "alarm"))).take(60).map { "${it.wakeups}\t${it.pkg}" }.toTypedArray()
 
+    /** Debloater: only the explicit safe list can be turned off; turning back on is always allowed for a valid name. Checked with pm list packages -d. */
+    override fun setPackageEnabled(pkg: String, enabled: Boolean): Boolean {
+        if (!PerfRules.isPackageName(pkg)) return false
+        if (enabled) run(arrayOf("pm", "enable", "--user", "0", pkg))
+        else {
+            if (!DebloatRules.mayDisable(pkg, ProtectedApps.ALWAYS_PROTECTED.contains(pkg))) { last = "refused: not on the safe list"; return false }
+            run(arrayOf("pm", "disable-user", "--user", "0", pkg))
+        }
+        val off = DebloatRules.parseDisabled(run(arrayOf("pm", "list", "packages", "-d", "--user", "0")))
+        return (pkg in off) == !enabled
+    }
+
     @Volatile private var last = ""
 
     private fun run(cmd: Array<String>): String = runCatching {

@@ -51,4 +51,7 @@ interface IShellFiles {
 
     /** "wakeups<TAB>package" lines from the phone's alarm report (read only). */
     String[] wakeups() = 16;
+
+    /** Turns a preinstalled system app off (true) or back on (false) with Android's own pm command. Only the Debloater safe list can be turned off. */
+    boolean setPackageEnabled(String pkg, boolean enabled) = 17;
 }
