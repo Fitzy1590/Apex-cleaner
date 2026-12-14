@@ -48,7 +48,7 @@ class ShellFileService : IShellFiles.Stub() {
         if (PerfRules.isPackageName(pkg)) PerfRules.parseBucket(run(arrayOf("am", "get-standby-bucket", pkg))) else -1
 
     override fun setStandbyBucket(pkg: String, bucket: String): Boolean =
-        PerfRules.isPackageName(pkg) && pkg !in ProtectedApps.ALWAYS_PROTECTED && !PerfRules.looksLikeAlarmApp(pkg) && PerfRules.allowedBuckets.containsKey(bucket) &&
+        mayTouch(pkg) && PerfRules.allowedBuckets.containsKey(bucket) &&
             run(arrayOf("am", "set-standby-bucket", pkg, bucket)).isBlank()
 
     override fun lastOutput(): String = last
@@ -86,7 +86,7 @@ class ShellFileService : IShellFiles.Stub() {
         else run(arrayOf("cmd", "appops", "get", pkg, "RUN_ANY_IN_BACKGROUND")).let { if (it.contains("RUN_ANY_IN_BACKGROUND")) (if (PerfRules.backgroundBlocked(it)) 1 else 0) else -1 }
 
     /** Same refusals as sleep: bad names, clock/system/push/helper apps, alarm-looking names. */
-    private fun mayTouch(pkg: String) = PerfRules.isPackageName(pkg) && pkg !in ProtectedApps.ALWAYS_PROTECTED && !PerfRules.looksLikeAlarmApp(pkg)
+    private fun mayTouch(pkg: String) = PerfRules.mayAct(pkg, emptySet())
 
     override fun memoryByProcess(): Array<String> =
         PerfRules.parseMeminfo(run(arrayOf("dumpsys", "meminfo"))).take(80).map { "${it.kb}\t${it.process}" }.toTypedArray()
