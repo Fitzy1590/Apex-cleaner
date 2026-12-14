@@ -421,3 +421,16 @@ Added `SPEC.md` blueprint, rules `shizuku-cleaner.md`, `vpn-sinkhole.md`, `work-
 - [x] 3 AM maintenance: `NightlyRules` (plugged, > 80%, screen off, idle 30+ min) + tests
 - [ ] Real-device tests for all of the above
 - [ ] Build check (2026-12-14, `./gradlew check --offline`): FAILED before compiling. `Plugin [id: 'com.android.application', version: '8.7.3'] was not found` (empty Gradle cache offline; no Android SDK on this machine). Not a code failure; run on the GitHub build or a machine with SDK + network.
+
+## Audit follow-up (2026-12-14): pillars and findings
+Pillars (from code): [x] 1 no-kill + Shizuku cache + PathGuard, [x] 2 sinkhole (`blockedResponse` 0.0.0.0 or `nxdomainResponse`, setting `nxdomainReply`) with Trie and StevenBlack/AdGuard, [x] 3 NetValve suspend-to-pace (`TokenBucket`, `Relay`), [x] 4 3 AM worker (`NightlyRules`), [x] 5 bypass lists (`time.samsungcloudsolution.com` in `SafeLists`, clock apps in `Whitelist`), [x] 6 TV focus (1.05x, 3dp violet, instant tab switches).
+- [x] Audit written to `SPEC.md` section 7
+- [ ] Remove 15 s timers in `ApexVpnService` (notification refresh on change only)
+- [ ] Cache `blockSidestep` flag; avoid per-packet `copyOf` in `ApexVpnService.loop`
+- [ ] Replace `wait(50)` polling in `Relay` with notify
+- [ ] Replace `MainViewModel` 3 s shield poll with a flow / lifecycle-scoped collect
+- [ ] Chain 3 AM one-time work instead of daily periodic (drift)
+- [ ] Measure idle RAM (< 50 MB target) and sinkhole battery effect (30% to 50% claim is unmeasured)
+- [ ] Device check: `startService` from background on Android 12+
+- [x] Rule `tv-ui.md` kept (already present); updated with the 0 ms transition rule
+Build: see PR 29 check (GitHub `build` passed on the previous commit; offline build still cannot run on this machine).

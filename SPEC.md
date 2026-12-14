@@ -30,6 +30,34 @@ Code state, not wishes. Checkboxes of what is built live in `FEATURE_PROGRESS.md
 - `NightlyRules.delayToNextThreeAm` schedules; `NightlyRules.canRun` gates: plugged in AND battery > 80% AND screen off AND idle >= 30 min. `Workers` / `PowerPolicy` use charging + device-idle constraints.
 - Conditions not met: reschedule, no retry loop.
 
+## 7. Audit findings (2026-12-14, read from code; nothing measured on a device)
+Pillars 1 to 6 of the brief are already built; see `FEATURE_PROGRESS.md`. Findings below are proposals, not done work.
+
+**Polling and services**
+- [ESTABLISHED] `ApexVpnService` runs two fixed 15 s timer tasks while the shield is on (`dnsTick`, `Notifier.refresh`). They keep the CPU waking about every 15 s. Proposal: refresh the notification only when a count or pause state changes, and run `dnsTick` lazily on the next lookup.
+- [ESTABLISHED] `MainViewModel` polls shield history and rules every 3 s while the app is open (loop in `init`); `MobileDashboard` ticks every 5 s. Only while the UI is alive. Proposal: collect a `StateFlow` pushed by `ShieldRules.history` instead of polling, or tie the loop to `repeatOnLifecycle(STARTED)`.
+- [ESTABLISHED] `Relay` readers/writers wait with `wait(50)` polling when the app's TCP window is full, one thread per connection. Proposal: `Object.wait()/notify` without timeout, or `Semaphore`. Works today; costs wakeups only while the limiter is active.
+- [ESTABLISHED] `ApexVpnService.loop` copies every packet (`buf.copyOf(n)`) and reads a preference per packet (`blockSidestep`). Proposal: cache the flag in a `@Volatile` field; copy only when handed to another thread. This is the main GC churn source on the tunnel path.
+- [ESTABLISHED] Two foreground-style services exist (`TunerService` light service, `ApexVpnService`), both `START_STICKY`. The VPN one is required. Proposal: keep `TunerService` off unless charging engine needs it (charging already has its own receiver).
+- [ESTABLISHED] WorkManager already holds the deferred work (`light_check` 30 min, `auto_sleep` 7 d, `deep_clean` daily with a 3 AM first delay). No legacy loop was found that needs moving to WorkManager.
+- [PLAUSIBLE] Daily periodic work drifts from 3:00 AM after the first run (WorkManager flex and Doze). Proposal: chain `OneTimeWorkRequest` with `delayToNextThreeAm` instead of `PeriodicWorkRequest`.
+- [PLAUSIBLE] `DeepCleanWorker` returns `Result.retry()` when conditions fail (`Workers.kt` line 27); WorkManager applies backoff, so it is not a tight loop, but a fresh one-time request at the next 3 AM is cleaner.
+- [UNCERTAIN] `ApexVpnService.start()` uses a bare `startService` (`ApexVpnService.kt` line 466). Android 12+ may refuse background starts. Verify on a device.
+
+**Memory and RAM**
+- [ESTABLISHED] Only bitmap code: `AdBoxHider` screenshot (`wrapHardwareBuffer` copy), short-lived. No other bitmap decoding found.
+- [ESTABLISHED] No `GlobalScope`, `runBlocking` or static `Context` holders found. Raw `Thread` is used for `apex-dns`, `apex-lists`, relay and mitm sessions; they end when the tunnel stops.
+- [UNKNOWN] Idle RAM under 50 MB: not measured. The ad lists (6 lists, Trie of hashed arrays) are the main heap cost. Measure with `adb shell dumpsys meminfo com.fitzy.apexcleaner` with the shield on and off.
+
+**Safety (PathGuard)**
+- [ESTABLISHED] All delete paths go through `PathGuard`; `PathGuardTest` covers it, and the helper checks again. No code path found that deletes `shared_prefs`, `databases` or login data.
+
+**Better APIs worth a vote (not built)**
+- `NetworkStatsManager` / `UsageStatsManager` for on-screen detection instead of a 1 s poll in the limiter: use `UsageEvents` listener only on screen-state change.
+- `ConnectivityManager.registerDefaultNetworkCallback` instead of timers for network-change work.
+- Android 15 `ApplicationExitInfo` and `StorageStatsManager` for read-only diagnostics without helper calls.
+- `DnsUpstream` over `Cronet` or HTTP/3 DoH: unmeasured gain; keep current engine (owner voted 2026-11-22).
+
 ---
 # Feature decisions (history)
 
