@@ -410,3 +410,14 @@ Voted yes: Mode presets, Gentle memory release, TV versions, Night data pause, B
 - [PLAUSIBLE] `ApexVpnService` runs all DNS on one fixed pool of 8 threads (`pool`), and each lookup can wait on a network server. Many slow lookups at once can queue every app's DNS behind them, which looks like apps hanging.
 - [UNCERTAIN] `ApexVpnService.start()` is called with a bare `startService` from a notification action (`Notifications.kt` ~line 150). Android can refuse starts from the background; no crash seen in code, not confirmed.
 - [UNKNOWN] The actual TV crash cause. No crash log was in the repo; need the app name, what stopped, and the Logs tab entry for it.
+
+## Governance + milestone audit (2026-12-14), from code, not spec
+Added `SPEC.md` blueprint, rules `shizuku-cleaner.md`, `vpn-sinkhole.md`, `work-manager.md`, commands in `CLAUDE.md`. Existing Stop hook kept (shows failed builds).
+- [x] Shizuku cache inspection: `ShizukuBridge`, `ShellFileService`, `CacheBreakdown` (media / thumbnails / temp logs / other), PathGuard double check
+- [x] WebView buffers are counted under "Web & image thumbnails" (`CacheKind.Thumbnails`), not a separate kind
+- [x] DNS sinkhole: `DnsPacket.blockedResponse` (0.0.0.0 / ::), `DomainTrie`, `DnsCache`, DoT/DoH bypass block
+- [ ] Battery saving of the sinkhole (brief says 30% to 50%) not measured
+- [x] NetValve: `TokenBucket` suspend pacing, `NetPolicy`/`LimiterPolicy`, foreground boost
+- [x] 3 AM maintenance: `NightlyRules` (plugged, > 80%, screen off, idle 30+ min) + tests
+- [ ] Real-device tests for all of the above
+- [ ] Build check (2026-12-14, `./gradlew check --offline`): FAILED before compiling. `Plugin [id: 'com.android.application', version: '8.7.3'] was not found` (empty Gradle cache offline; no Android SDK on this machine). Not a code failure; run on the GitHub build or a machine with SDK + network.

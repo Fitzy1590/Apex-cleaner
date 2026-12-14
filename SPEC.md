@@ -1,4 +1,38 @@
-# Apex Cleaner: Feature Spec
+# Apex Cleaner: Technical Architecture Blueprint
+
+Code state, not wishes. Checkboxes of what is built live in `FEATURE_PROGRESS.md`. Package `com.fitzy.apexcleaner`; Kotlin, Compose (phone Material 3, TV Compose TV 1.0.0), WorkManager, Shizuku API (optional helper). Gradle: `./gradlew check --offline 2>&1 | head -50`.
+
+## 1. No-Kill Process Policy
+- No background task-killer loops: restart loops drain battery. No automatic stopping, no `killBackgroundProcesses` loops.
+- Only exception (owner request 2026-12-07): the **Stop apps** tool. One tap plus confirm, via the Shizuku helper (`forceStop`), list from `PerfRules.stoppable`. Never protected, whitelisted, alarm/clock, system, keyboard or accessibility apps.
+- Battery saving otherwise = slow Apex's own work (`PowerPolicy`) and restrict background-run only when the owner taps, always undoable.
+
+## 2. Shizuku IPC Cache Inspection (no root)
+- `ShizukuBridge.withService` binds `ShellFileService` (AIDL `IShellFiles`) running as the Shizuku shell user.
+- `CacheBreakdown` scans each app's cache folder read-only and sorts into media, web/image thumbnails (incl. webview), temp logs and other. Without the helper: Android's own space request (`OtherAppCaches`).
+- Deletes only through PathGuard (section 3), plus a second check inside the helper.
+
+## 3. PathGuard Safety Guard
+- `PathGuard` is the only delete gatekeeper (`PathGuardTest`). Immutable blacklist: `shared_prefs`, `databases`, logins/tokens, settings, user media and documents, chat backups.
+- Narrow owner-confirmed exceptions: `mayDeleteChosenFile` (Largest files), `maySweepFile` (chat media / screenshots sweeps).
+
+## 4. Pre-Resolution Local DNS Sinkhole
+- `ApexVpnService` (local `VpnService`) parses each DNS query (`DnsPacket`), matches with `DomainTrie`, and answers `0.0.0.0` / `::` for ad/tracker domains locally, so no radio request is made for them.
+- Allowed names go to `DnsUpstream` (DoH with plain fallback) via `DnsCache` (stale-serve, refresh, disk save). DoT (853) and DoH-bypass names are blocked (`SidestepGuard`).
+- Safe lists (banking, push, clock, DRM, whitelist) always win over blocklists. Blocklists: StevenBlack, AdGuard, HaGeZi balanced, built-in starter list.
+- The brief's "30% to 50% background battery saving" is **[UNKNOWN]**: not measured in this repo; do not claim it in the app.
+
+## 5. NetValve Traffic Engine
+- `TokenBucket.acquire` suspends; packets are never dropped. `NetPolicy` / `LimiterPolicy` decide who is paced (background apps only, Wi-Fi/mobile profiles, Foreground boost ~8 Mbps / 2 Mbps up).
+- Never paced: on-screen app (incl. split-screen), streaming/media/game, VoIP, banking, push, clock, launchers, whitelist, DNS.
+
+## 6. 3 AM WorkManager Maintenance Worker
+- `NightlyRules.delayToNextThreeAm` schedules; `NightlyRules.canRun` gates: plugged in AND battery > 80% AND screen off AND idle >= 30 min. `Workers` / `PowerPolicy` use charging + device-idle constraints.
+- Conditions not met: reschedule, no retry loop.
+
+---
+# Feature decisions (history)
+
 
 ## Existing (see FEATURE_PROGRESS.md)
 Safe storage cleaner, quiet background tuner, no-kill battery saver, 1-tap notification actions, phone + TV dashboards, optional Shizuku helper.
