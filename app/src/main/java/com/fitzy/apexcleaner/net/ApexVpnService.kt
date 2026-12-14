@@ -106,9 +106,8 @@ class ApexVpnService : VpnService() {
         // Lookups are quick from the first second: load what was remembered last time, refresh the busiest names, open the encrypted connections.
         runCatching { loadCache() }
         relayPool.execute { runCatching { prefetch(30); warm() } }
-        timer.scheduleWithFixedDelay({ runCatching { dnsTick() } }, 15, 15, java.util.concurrent.TimeUnit.SECONDS)
-        // Keeps the "ads blocked today" card up to date and shows when a pause ends.
-        timer.scheduleWithFixedDelay({ runCatching { com.fitzy.apexcleaner.core.Notifier.refresh(this) } }, 15, 15, java.util.concurrent.TimeUnit.SECONDS)
+        // One 15 s tick: lookups upkeep, plus the "ads blocked today" card (updates only if something changed; shows when a pause ends).
+        timer.scheduleWithFixedDelay({ runCatching { dnsTick() }; runCatching { com.fitzy.apexcleaner.core.Notifier.refresh(this) } }, 15, 15, java.util.concurrent.TimeUnit.SECONDS)
         if (full) startLimiter()
         // Big ad lists load in the background (and download first if this is the first run).
         Thread({
@@ -208,6 +207,8 @@ class ApexVpnService : VpnService() {
         val input = FileInputStream(fd.fileDescriptor)
         val output = tunOut ?: FileOutputStream(fd.fileDescriptor)
         val buf = ByteArray(32767)
+        var count = 0
+        var sidestep = com.fitzy.apexcleaner.core.AppSettings.blockSidestep(this)
         try {
             while (running) {
                 val n = input.read(buf)
@@ -215,7 +216,8 @@ class ApexVpnService : VpnService() {
                 TrafficLog.addPacket(buf, n)
                 val pkt = buf.copyOf(n)
                 val h = Packets.header(pkt)
-                val sidestep = com.fitzy.apexcleaner.core.AppSettings.blockSidestep(this)
+                // The switch is re-read every 64 packets instead of on every packet.
+                if (++count and 63 == 0) sidestep = com.fitzy.apexcleaner.core.AppSettings.blockSidestep(this)
                 val isDns = h != null && h.proto == Packets.UDP && n >= h.ihl + 4 && Packets.u16(pkt, h.ihl + 2) == 53 &&
                     (h.dst.contentEquals(FAKE_DNS_BYTES) || sidestep)
                 // A bad packet or a full thread pool must never end the loop or the app.

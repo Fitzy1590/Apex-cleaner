@@ -11,7 +11,9 @@
       "Read(**/build/**)",
       "Read(**/*.jks)",
       "Read(dist/**)",
-      "Read(**/*.lock)"
+      "Read(**/*.lock)",
+      "Read(./.env*)",
+      "Read(*.lock)"
     ]
   },
   "hooks": {

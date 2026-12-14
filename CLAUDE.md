@@ -15,7 +15,16 @@ Android system optimizer: safe storage cleaner, quiet background tuner, no-kill 
 - Build all backlog items without asking for confirmation. Stop only when done or ~80% context (then tell owner to run `/clear`).
 - Verification is automatic: `./gradlew check` (hook in `.claude/settings.json`). Fix failures yourself.
 - Delegate wide searches/audits to subagents. Don't re-scaffold; extend existing code.
-- Path-scoped rules: `.claude/rules/android-ui.md`, `optimizer-engine.md`, `vpn-engine.md`, `charging-engine.md`.
+- Path-scoped rules in `.claude/rules/`: android-ui, tv-ui, optimizer-engine, shizuku-cleaner, vpn-engine, vpn-sinkhole, work-manager, charging-engine, mitm-cosmetic, paywall-engine.
+- Blueprint: `SPEC.md` (architecture). Checklist: `FEATURE_PROGRESS.md`.
+
+## Commands
+- Verify: `./gradlew check --offline 2>&1 | head -50` (falls back to online `./gradlew check`; needs Android SDK via ANDROID_HOME or local.properties).
+- Unit tests only: `./gradlew testDebugUnitTest --offline 2>&1 | head -50`.
+
+## Surgical edits
+- Read the target file before editing. Minimal diffs (< 10 changed lines where possible); no reformatting of untouched code.
+- No unasked abstractions or wrapper layers. No conversational preamble. Filter build logs with `2>&1 | head -50`.
 
 ## Layout (package com.fitzy.apexcleaner)
 - `core/` engine: PathGuard (delete gatekeeper), SafeCleaner, HealthMonitor, Whitelist/ProtectedApps,

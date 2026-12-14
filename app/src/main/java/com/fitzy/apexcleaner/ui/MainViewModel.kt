@@ -84,9 +84,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             com.fitzy.apexcleaner.net.ShieldRules.ensureLoaded(ctx)
             // Refresh the log every few seconds while the app is open.
             while (true) {
-                val h = com.fitzy.apexcleaner.net.ShieldRules.history.top(200)
-                val r = com.fitzy.apexcleaner.net.ShieldRules.rules(ctx)
-                _state.update { it.copy(history = h, rules = r) }
+                if (com.fitzy.apexcleaner.core.PowerPolicy.uiVisible) {
+                    val h = com.fitzy.apexcleaner.net.ShieldRules.history.top(200)
+                    val r = com.fitzy.apexcleaner.net.ShieldRules.rules(ctx)
+                    _state.update { it.copy(history = h, rules = r) }
+                }
                 kotlinx.coroutines.delay(3000)
             }
         }
