@@ -425,11 +425,12 @@ Added `SPEC.md` blueprint, rules `shizuku-cleaner.md`, `vpn-sinkhole.md`, `work-
 ## Audit follow-up (2026-12-14): pillars and findings
 Pillars (from code): [x] 1 no-kill + Shizuku cache + PathGuard, [x] 2 sinkhole (`blockedResponse` 0.0.0.0 or `nxdomainResponse`, setting `nxdomainReply`) with Trie and StevenBlack/AdGuard, [x] 3 NetValve suspend-to-pace (`TokenBucket`, `Relay`), [x] 4 3 AM worker (`NightlyRules`), [x] 5 bypass lists (`time.samsungcloudsolution.com` in `SafeLists`, clock apps in `Whitelist`), [x] 6 TV focus (1.05x, 3dp violet, instant tab switches).
 - [x] Audit written to `SPEC.md` section 7
-- [ ] Remove 15 s timers in `ApexVpnService` (notification refresh on change only)
-- [ ] Cache `blockSidestep` flag; avoid per-packet `copyOf` in `ApexVpnService.loop`
-- [ ] Replace `wait(50)` polling in `Relay` with notify
-- [ ] Replace `MainViewModel` 3 s shield poll with a flow / lifecycle-scoped collect
-- [ ] Chain 3 AM one-time work instead of daily periodic (drift)
+- [x] Merge the two 15 s timers in `ApexVpnService` into one tick (notification already updates only on change)
+- [x] Cache `blockSidestep` flag (re-read every 64 packets)
+- [ ] Per-packet `copyOf` in `ApexVpnService.loop` kept: copy is handed to other threads; needs device-tested ownership change
+- [x] `Relay` wait 50 ms to 1000 ms (notifyAll already wakes it on ACK/close)
+- [x] `MainViewModel` 3 s shield poll skipped while the app is not on screen (`PowerPolicy.uiVisible`)
+- [ ] 3 AM drift: not changed; chained one-time work delay semantics unverified without a device, kept daily periodic
 - [ ] Measure idle RAM (< 50 MB target) and sinkhole battery effect (30% to 50% claim is unmeasured)
 - [ ] Device check: `startService` from background on Android 12+
 - [x] Rule `tv-ui.md` kept (already present); updated with the 0 ms transition rule

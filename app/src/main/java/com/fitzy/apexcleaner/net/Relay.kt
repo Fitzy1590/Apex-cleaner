@@ -136,7 +136,7 @@ class TcpFlow(private val host: RelayHost, private val appIp: ByteArray, private
             val buf = ByteArray(appMss)
             while (st != St.CLOSED) {
                 synchronized(this) {
-                    while (st != St.CLOSED && Packets.diff(ourSeq, appAck) >= minOf(appWin, MAX_WINDOW)) (this as Object).wait(50)
+                    while (st != St.CLOSED && Packets.diff(ourSeq, appAck) >= minOf(appWin, MAX_WINDOW)) (this as Object).wait(1000)
                 }
                 if (st == St.CLOSED) return
                 val n = ins.read(buf)
@@ -168,7 +168,7 @@ class TcpFlow(private val host: RelayHost, private val appIp: ByteArray, private
     private fun deliver(b: ByteArray, n: Int) {
         var off = 0
         while (off < n && st != St.CLOSED) {
-            synchronized(this) { while (st != St.CLOSED && Packets.diff(ourSeq, appAck) >= minOf(appWin, MAX_WINDOW)) (this as Object).wait(50) }
+            synchronized(this) { while (st != St.CLOSED && Packets.diff(ourSeq, appAck) >= minOf(appWin, MAX_WINDOW)) (this as Object).wait(1000) }
             if (st == St.CLOSED) return
             val k = minOf(appMss, n - off)
             host.pace(host.down, uid, k); downBytes += k
