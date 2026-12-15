@@ -435,3 +435,9 @@ Pillars (from code): [x] 1 no-kill + Shizuku cache + PathGuard, [x] 2 sinkhole (
 - [ ] Device check: `startService` from background on Android 12+
 - [x] Rule `tv-ui.md` kept (already present); updated with the 0 ms transition rule
 Build: see PR 29 check (GitHub `build` passed on the previous commit; offline build still cannot run on this machine).
+
+## Ad-block log: which app, which website
+- [x] `AppDnsLog`: blocked lookups per app + website (memory only, max 400, no disk writes); unit tests added
+- [x] `ApexVpnService`: app looked up only for blocked names (one lookup each, uid-to-package cached); allowed lookups cost nothing extra
+- [x] Network Logs "By app" view (default): app icon, name, package, website, time, count, Allow/Undo, search by app or website
+- [ ] Not built or run here (no Android SDK, dl.google.com blocked): needs `./gradlew check` and a device check; `getConnectionOwnerUid` needs Android 10+; older phones show "unknown app"
