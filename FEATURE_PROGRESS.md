@@ -440,6 +440,11 @@ Build: see PR 29 check (GitHub `build` passed on the previous commit; offline bu
 - [x] Neon Tile icon (owner vote): adaptive launcher icon + round + monochrome, TV banner (`ic_banner.png`), manifest wired
 - [ ] Build check not run here (no Android SDK); rely on GitHub build. Check icon on a real phone and TV
 - [ ] In-app header logo not added yet
+## Deep sleep exclusion hardening (2026-12-14, owner request)
+- [x] One shared exclusion gate (`PerfRules.mayAct`) now used by Sleepy apps, Deep sleep, Stop apps, auto-start block, memory trim and the helper. Tests prove protected, whitelisted, banking, clock/alarm and helper apps are refused on every path.
+- [x] An app you protect after it was put to sleep or restricted is woken automatically (right when you protect it, and at the start of each weekly auto run).
+- [x] Weekly auto sleep now waits while fast-charge care is on and writes one diagnostic line.
+- [ ] Not build-checked or run on a device (no Android SDK offline). Real-device check: sleep an app, then add it to Protected apps, confirm it is woken.
 ## Ad-block log: which app, which website
 - [x] `AppDnsLog`: blocked lookups per app + website (memory only, max 400, no disk writes); unit tests added
 - [x] `ApexVpnService`: app looked up only for blocked names (one lookup each, uid-to-package cached); allowed lookups cost nothing extra

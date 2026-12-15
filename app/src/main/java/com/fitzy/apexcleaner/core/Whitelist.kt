@@ -8,10 +8,16 @@ import android.provider.Settings
 
 /** User-chosen protected apps, stored privately on the device. */
 class WhitelistStore(context: Context) {
+    private val app = context.applicationContext
     private val prefs = context.getSharedPreferences("whitelist", Context.MODE_PRIVATE)
 
     fun all(): Set<String> = prefs.getStringSet(KEY, emptySet()).orEmpty()
-    fun add(pkg: String) = prefs.edit().putStringSet(KEY, all() + pkg).apply()
+    fun add(pkg: String) {
+        prefs.edit().putStringSet(KEY, all() + pkg).apply()
+        // Protected means protected: wake it if it was put to sleep earlier (one-shot job, only if Sleepy apps ever ran).
+        if (app.getSharedPreferences("perf_tools", Context.MODE_PRIVATE).let { it.contains("slept") || it.contains("no_background") })
+            runCatching { androidx.work.WorkManager.getInstance(app).enqueue(androidx.work.OneTimeWorkRequestBuilder<RestoreExcludedWorker>().build()) }
+    }
     fun remove(pkg: String) = prefs.edit().putStringSet(KEY, all() - pkg).apply()
     fun toggle(pkg: String) = if (pkg in all()) remove(pkg) else add(pkg)
 
