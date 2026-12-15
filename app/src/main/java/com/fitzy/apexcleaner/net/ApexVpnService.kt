@@ -280,6 +280,7 @@ class ApexVpnService : VpnService() {
         ShieldRules.record(this, q.name, block); ShieldStats.lookups.value++
         if (block) {
             AdBlock.recordBlocked(this); ShieldStats.blocked.value++
+            ShieldRules.appLog.recordBlocked(dnsAsker(p, ihl), q.name, System.currentTimeMillis())
             ShieldStats.recent.value = (listOf(q.name) + ShieldStats.recent.value).distinct().take(40)
             answer = if (com.fitzy.apexcleaner.core.AppSettings.nxdomainReply(this)) DnsPacket.nxdomainResponse(dns, q) else DnsPacket.blockedResponse(dns, dns.size, q)
         }
@@ -414,7 +415,8 @@ class ApexVpnService : VpnService() {
     }.getOrNull()
 
     /** Builds the reply packet: addresses and ports swapped, new IPv4 header checksum, UDP checksum left at 0. */
-    private fun appLabel(uid: Int): String = if (uid < 0) "unknown app" else runCatching { packageManager.getPackagesForUid(uid)?.firstOrNull() }.getOrNull() ?: "uid $uid"
+    private val uidPkg = java.util.concurrent.ConcurrentHashMap<Int, String>()
+    private fun appLabel(uid: Int): String = if (uid < 0) "unknown app" else uidPkg.getOrPut(uid) { runCatching { packageManager.getPackagesForUid(uid)?.firstOrNull() }.getOrNull() ?: "uid $uid" }
 
     /** Names the app behind a DNS question for Live Traffic; only called while recording. */
     private fun dnsAsker(p: ByteArray, ihl: Int): String = runCatching {
