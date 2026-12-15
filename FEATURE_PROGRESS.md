@@ -440,3 +440,8 @@ Build: see PR 29 check (GitHub `build` passed on the previous commit; offline bu
 - [x] Neon Tile icon (owner vote): adaptive launcher icon + round + monochrome, TV banner (`ic_banner.png`), manifest wired
 - [ ] Build check not run here (no Android SDK); rely on GitHub build. Check icon on a real phone and TV
 - [ ] In-app header logo not added yet
+## Ad-block log: which app, which website
+- [x] `AppDnsLog`: blocked lookups per app + website (memory only, max 400, no disk writes); unit tests added
+- [x] `ApexVpnService`: app looked up only for blocked names (one lookup each, uid-to-package cached); allowed lookups cost nothing extra
+- [x] Network Logs "By app" view (default): app icon, name, package, website, time, count, Allow/Undo, search by app or website
+- [ ] Not built or run here (no Android SDK, dl.google.com blocked): needs `./gradlew check` and a device check; `getConnectionOwnerUid` needs Android 10+; older phones show "unknown app"
