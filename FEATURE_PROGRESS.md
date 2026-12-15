@@ -435,3 +435,8 @@ Pillars (from code): [x] 1 no-kill + Shizuku cache + PathGuard, [x] 2 sinkhole (
 - [ ] Device check: `startService` from background on Android 12+
 - [x] Rule `tv-ui.md` kept (already present); updated with the 0 ms transition rule
 Build: see PR 29 check (GitHub `build` passed on the previous commit; offline build still cannot run on this machine).
+
+## App icon (2026-12-15)
+- [x] Neon Tile icon (owner vote): adaptive launcher icon + round + monochrome, TV banner (`ic_banner.png`), manifest wired
+- [ ] Build check not run here (no Android SDK); rely on GitHub build. Check icon on a real phone and TV
+- [ ] In-app header logo not added yet
