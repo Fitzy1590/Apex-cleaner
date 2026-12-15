@@ -34,9 +34,15 @@ class DeepCleanWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(
 class AutoSleepWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val c = applicationContext
-        if (!AppSettings.autoSleep(c) || PowerPolicy.isPaused(c) || !PerfTools.usageGranted(c)) return Result.success()
+        if (!AppSettings.autoSleep(c) || PowerPolicy.isPaused(c) || PowerPolicy.chargeHold(c) || !PerfTools.usageGranted(c)) return Result.success()
+        PerfTools.restoreExcluded(c) // exclusion list wins: undo sleep for anything protected since the last run
         val apps = PerfRules.sleepy(PerfTools.installedApps(c, false), PerfTools.protectedSet(c), System.currentTimeMillis())
-        if (apps.isNotEmpty()) PerfTools.sleep(c, apps.map { it.pkg }, AppSettings.sleepLevel(c))
+        if (apps.isNotEmpty()) DiagLog.log(c, "sleep", "auto: ${PerfTools.sleep(c, apps.map { it.pkg }, AppSettings.sleepLevel(c))} of ${apps.size} slept")
         return Result.success()
     }
+}
+
+/** One-shot, started when an app is added to Protected apps: puts it back if it was sleeping or restricted. No retries, no loop. */
+class RestoreExcludedWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result { PerfTools.restoreExcluded(applicationContext); return Result.success() }
 }
