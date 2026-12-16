@@ -452,6 +452,6 @@ Build: see PR 29 check (GitHub `build` passed on the previous commit; offline bu
 - [ ] Not built or run here (no Android SDK, dl.google.com blocked): needs `./gradlew check` and a device check; `getConnectionOwnerUid` needs Android 10+; older phones show "unknown app"
 
 ## Ad-block log: risk hint per blocked website
-- [x] `LogView.risk`: name-based guess (likely safe / not sure / may break things) with a short reason; shown under each blocked website in By app view; existing Allow/Undo is the unblock path
-- [x] `LogViewRiskTest` added
+- [x] `LogView.need`: name-based importance (needed / probably needed / unclear / not needed) with a short reason; shown under each blocked website in By app view; existing Allow/Undo is the unblock path
+- [x] `LogViewNeedTest` added
 - [ ] Not built or run here (no Android SDK): needs `./gradlew check` in CI
