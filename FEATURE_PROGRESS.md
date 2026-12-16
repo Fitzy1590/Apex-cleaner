@@ -450,3 +450,8 @@ Build: see PR 29 check (GitHub `build` passed on the previous commit; offline bu
 - [x] `ApexVpnService`: app looked up only for blocked names (one lookup each, uid-to-package cached); allowed lookups cost nothing extra
 - [x] Network Logs "By app" view (default): app icon, name, package, website, time, count, Allow/Undo, search by app or website
 - [ ] Not built or run here (no Android SDK, dl.google.com blocked): needs `./gradlew check` and a device check; `getConnectionOwnerUid` needs Android 10+; older phones show "unknown app"
+
+## Ad-block log: risk hint per blocked website
+- [x] `LogView.risk`: name-based guess (likely safe / not sure / may break things) with a short reason; shown under each blocked website in By app view; existing Allow/Undo is the unblock path
+- [x] `LogViewRiskTest` added
+- [ ] Not built or run here (no Android SDK): needs `./gradlew check` in CI

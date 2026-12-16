@@ -92,7 +92,9 @@ fun NetworkLogScreen(state: UiState, onRule: (String, Rule?) -> Unit, onClear: (
                         val rule = state.rules[d.domain]
                         Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Column(Modifier.weight(1f)) {
-                                Text(d.domain, style = MaterialTheme.typography.bodyLarge)
+                                val (risk, why) = LogView.risk(d.domain)
+                                Text(d.domain, style = MaterialTheme.typography.titleSmall)
+                                Text("${risk.label}: $why (a guess)", style = MaterialTheme.typography.bodySmall, color = if (risk == LogView.Risk.CHECK) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text("${fmt.format(Date(d.last)).lowercase()} · ${LogView.category(d.domain)}${if (d.blocked > 1) " · ${d.blocked}x" else ""}${if (rule == Rule.ALLOW) " · allowed by you" else ""}", style = MaterialTheme.typography.bodySmall)
                             }
                             if (rule != null) Button(onClick = { onRule(d.domain, null) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Undo") }
