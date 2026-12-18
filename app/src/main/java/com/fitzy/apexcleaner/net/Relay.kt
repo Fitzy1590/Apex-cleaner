@@ -284,10 +284,10 @@ class UdpFlow(private val host: RelayHost, private val appIp: ByteArray, private
 
 /** All live conversations, found by app port + server address. Idle ones are swept away. */
 class FlowTable(private val host: RelayHost) {
-    private val tcp = ConcurrentHashMap<String, TcpFlow>()
-    private val udp = ConcurrentHashMap<String, UdpFlow>()
+    private val tcp = ConcurrentHashMap<Long, TcpFlow>()
+    private val udp = ConcurrentHashMap<Long, UdpFlow>()
     private val maxFlows = 300
-    private val quic = ConcurrentHashMap<String, Boolean>()
+    private val quic = ConcurrentHashMap<Long, Boolean>()
 
     /** Too many open conversations use up threads and memory on a TV; the quietest ones are closed first. */
     private fun makeRoom() {
@@ -299,13 +299,15 @@ class FlowTable(private val host: RelayHost) {
         tcp.entries.sortedBy { it.value.lastUse }.take(maxFlows / 4).forEach { it.value.close(); tcp.remove(it.key) }
     }
 
-    private fun key(proto: Int, port: Int, dst: ByteArray, dport: Int) = "$proto:$port:${dst.joinToString(".") { (it.toInt() and 0xff).toString() }}:$dport"
+    /** Packed into one Long (app port, server address, server port; TCP and UDP have their own maps) so no text is built per packet. */
+    private fun key(port: Int, dst: ByteArray, dport: Int): Long =
+        (port.toLong() shl 48) or (Packets.u32(dst, 0) shl 16) or dport.toLong()
 
     fun onPacket(p: ByteArray, h: Packets.Header) {
         when (h.proto) {
             Packets.TCP -> {
                 val t = Packets.tcp(p, h) ?: return
-                val k = key(6, t.srcPort, h.dst, t.dstPort)
+                val k = key(t.srcPort, h.dst, t.dstPort)
                 if (t.flags and Packets.SYN != 0 && host.refuseConnection(h.dst, t.dstPort)) { Packets.resetFor(p, h)?.let(host::toApp); return }
                 makeRoom()
                 val f = tcp[k]?.takeIf { !it.closed } ?: if (t.flags and Packets.SYN != 0 && t.flags and Packets.ACK == 0) TcpFlow(host, h.src, h.dst, t.srcPort, t.dstPort).also { tcp[k] = it } else return
@@ -314,7 +316,7 @@ class FlowTable(private val host: RelayHost) {
             Packets.UDP -> {
                 if (h.total < h.ihl + 8) return
                 val sp = Packets.u16(p, h.ihl); val dp = Packets.u16(p, h.ihl + 2)
-                val k = key(17, sp, h.dst, dp)
+                val k = key(sp, h.dst, dp)
                 if (dp == 443 && quic.getOrPut(k) { runCatching { host.refuseQuic(host.ownerUid(17, h.src, sp, h.dst, dp)) }.getOrDefault(false) }) return
                 if (host.refuseConnection(h.dst, dp)) return
                 makeRoom()

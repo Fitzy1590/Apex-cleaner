@@ -69,6 +69,7 @@ class ApexVpnService : VpnService() {
     private val tracker = ForegroundTracker()
     private var lastEvents = 0L
     @Volatile private var screenOffSince = 0L
+    @Volatile private var home: Set<String> = emptySet()
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) { stop(); return START_NOT_STICKY }
@@ -157,13 +158,15 @@ class ApexVpnService : VpnService() {
         priority = runCatching { StreamingApps.priorityApps(this) }.getOrDefault(emptySet())
         lastEvents = System.currentTimeMillis() - 3_600_000L
         var tick = 0
-        var home = homeApps()
+        home = homeApps()
         var lastVisible: Set<String>? = null
         priorityUids = uidsOf(priority)
         // Checked every second so an app you switch to is recognised as "on screen" (and never slowed) almost at once.
         timer.scheduleWithFixedDelay({
             runCatching {
-                pollForeground()
+                // Screen off (TV standby): no usage-log polling; it catches up from lastEvents when the screen returns.
+                val interactive = (getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive
+                if (interactive) pollForeground()
                 val enabled = com.fitzy.apexcleaner.core.AppSettings.limiter(this)
                 val boost = com.fitzy.apexcleaner.core.AppSettings.foregroundBoost(this)
                 val fg = tracker.visible.firstOrNull { it in priority || StreamingApps.looksLikeStreaming(it) } ?: tracker.current
@@ -172,13 +175,14 @@ class ApexVpnService : VpnService() {
                 val isPri = { p: String -> p in priority || StreamingApps.looksLikeStreaming(p) }
                 val isHome = { p: String -> p in home }
                 val nowMs = System.currentTimeMillis()
-                if ((getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive) screenOffSince = 0L else if (screenOffSince == 0L) screenOffSince = nowMs
+                if (interactive) screenOffSince = 0L else if (screenOffSince == 0L) screenOffSince = nowMs
                 val night = com.fitzy.apexcleaner.core.NightPause.active(com.fitzy.apexcleaner.core.AppSettings.nightPause(this), screenOffSince, nowMs)
                 down.setRate(if (night) com.fitzy.apexcleaner.core.NightPause.DOWN else LimiterPolicy.downRate(enabled, fg, isPri, boost, isHome))
                 up.setRate(if (night) com.fitzy.apexcleaner.core.NightPause.UP else LimiterPolicy.upRate(enabled, fg, isPri, boost, isHome))
                 ShieldStats.limiting.value = down.rate > 0
                 if (++tick % 30 == 0) flows?.sweep()
-                if (tick % 300 == 0) { priority = StreamingApps.priorityApps(this); priorityUids = uidsOf(priority); home = homeApps() }
+                // Reading every app's label is slow: do it on the worker pool so this 1 s tick (on-screen detection, pacing) never stalls.
+                if (tick % 300 == 0) relayPool.execute { runCatching { priority = StreamingApps.priorityApps(this); priorityUids = uidsOf(priority); home = homeApps() } }
             }
         }, 1, 1, java.util.concurrent.TimeUnit.SECONDS)
     }
