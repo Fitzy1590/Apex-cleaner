@@ -242,7 +242,12 @@ fun TvDashboard(
                                 var rd by remember { androidx.compose.runtime.mutableStateOf(com.fitzy.apexcleaner.core.AppSettings.routerDns(c)) }
                                 StatCard("Fastest lookups", if (rd) "ON" else "OFF", "Uses your network's server first", onClick = { rd = !rd; com.fitzy.apexcleaner.core.AppSettings.setRouterDns(c, rd) })
                             }
-                            item { StatCard("Version", state.version, "Press to check for updates", onClick = onCheckUpdate) }
+                            item {
+                                val vc = androidx.compose.ui.platform.LocalContext.current
+                                val u = state.update
+                                StatCard("Version", state.version, if (u != null) (state.updateStatus ?: "Press to install ${u.tag}") else "Press to check for updates",
+                                    onClick = { if (u != null) com.fitzy.apexcleaner.core.UpdateInstaller.start(vc, u) else onCheckUpdate() })
+                            }
                         }
                     }
                     item { Text("Protected apps (press to toggle)", style = MaterialTheme.typography.titleLarge) }
