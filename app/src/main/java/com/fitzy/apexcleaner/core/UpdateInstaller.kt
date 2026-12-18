@@ -24,7 +24,11 @@ object UpdateInstaller {
         val app = ctx.applicationContext
         if (!app.packageManager.canRequestPackageInstalls()) {
             status.value = "Allow Apex Cleaner to install updates on the next screen, come back, then tap Update again."
-            app.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            val pkg = Uri.parse("package:${app.packageName}")
+            // Many Android TV builds have no unknown-sources screen; fall back to the app info page.
+            try { app.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            catch (e: Exception) { try { app.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); status.value = "Open Install unknown apps for Apex Cleaner, turn it on, come back, then press Update again." }
+                catch (e2: Exception) { status.value = "This TV has no screen for install permission. In Settings > Apps > Security & restrictions > Unknown sources, allow Apex Cleaner, then press Update again." } }
             return
         }
         busy = true
