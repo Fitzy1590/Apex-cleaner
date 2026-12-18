@@ -4,6 +4,9 @@ import android.content.Context
 
 /** Simple on/off choices from the Settings page, kept on the device. */
 object AppSettings {
+    /** On Android TV the shield defaults to light mode (lookups only) so video never goes through the relay (owner choice 2026-12-18). */
+    private fun isTv(ctx: Context) = (ctx.getSystemService(Context.UI_MODE_SERVICE) as android.app.UiModeManager).currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+
     private fun p(ctx: Context) = ctx.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     /** Weekly automatic sleep for long-unused apps. Off until switched on; runs only while charging and idle. */
@@ -45,7 +48,7 @@ object AppSettings {
     fun setHideAdNotices(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("hide_ad_notices", on).apply()
 
     /** Streaming priority (speed limiter for other apps while a video, music or game app is on screen). On by default. */
-    fun limiter(ctx: Context) = p(ctx).getBoolean("limiter", true)
+    fun limiter(ctx: Context) = p(ctx).getBoolean("limiter", !isTv(ctx))
     fun setLimiter(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("limiter", on).apply()
 
     /** Foreground boost: while you use an app, background apps in the shield share a slice of the connection (needs Streaming priority). On by default (owner request 2026-12-03). */

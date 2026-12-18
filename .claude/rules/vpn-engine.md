@@ -3,6 +3,7 @@ paths: ["app/src/main/java/**/net/**/*.kt"]
 ---
 # VPN / network rules
 - Streaming Priority OFF: the tunnel carries DNS only (one fake DNS address); everything else is outside at full speed.
+- On Android TV, Streaming Priority defaults to OFF (owner choice 2026-12-18, Shield slowdown); a saved choice is kept.
 - Streaming Priority ON (default): ordinary apps, web browsers, Play Store AND streaming/sport/game apps enter the tunnel (owner chose A, 2026-11-21, so ads in those apps are filtered). Streaming, media and game apps are NEVER paced. Banking, push, clock, launchers, notification-listener and alarm apps and the user whitelist stay outside. Limited apps are paced only while a priority app is on screen, or (Foreground boost, on by default, owner request 2026-12-03) while any other app is on screen, at a larger share (~8 Mbps down / 2 Mbps up). Nothing is paced on the home screen (launchers). On-screen detection runs every second. IPv6 is left outside the tunnel.
 - AI assistant apps (Claude, ChatGPT, Gemini) stay outside the tunnel: it made their pages hang (owner report 2026-11-26).
 - An app on screen (including split-screen) is never paced; owner rule.
