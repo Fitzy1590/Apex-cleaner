@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Apex Cleaner: helper features vote</title><style>
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0b1013;color:#e6eef1;line-height:1.45;padding:24px 16px 80px}
+main{max-width:1080px;margin:0 auto}
+h1{font-size:26px;margin-bottom:6px}
+.lead{color:#9fb1b8;margin-bottom:28px;max-width:640px}
+h2{font-size:18px;margin:36px 0 4px}
+.q{color:#9fb1b8;font-size:14px;margin-bottom:14px}
+.row{display:flex;flex-direction:column;gap:12px}
+.opt{border:2px solid #26343a;border-radius:18px;padding:14px;background:#10181c;cursor:pointer;display:flex;flex-direction:column;gap:12px;min-width:0}
+.opt:hover{border-color:#3b4c53}
+.opt[aria-checked=true]{border-color:#00c2a8;background:#0f1d1e}
+.opt h3{font-size:15px;display:flex;justify-content:space-between;gap:8px}
+.opt p{font-size:13px;color:#9fb1b8}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:#26343a;color:#cfe0e5;white-space:nowrap}
+.opt[aria-checked=true] .tag{background:#00c2a8;color:#00201b}
+/* phone mock */
+.phone{width:100%;max-width:232px;margin:0 auto;aspect-ratio:9/17;border-radius:26px;border:6px solid #000;overflow:hidden;position:relative;display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font-family:var(--font)}
+.phone .scr{flex:1;padding:12px 10px 4px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.phone .ttl{font-size:15px;font-weight:700;letter-spacing:var(--ls)}
+.gauges{display:flex;justify-content:space-between}
+.g{text-align:center;font-size:8px;color:var(--mut)}
+.g svg{width:54px;height:54px;display:block;margin:0 auto 2px}
+.g text{fill:var(--tx);font-size:15px;font-weight:700;font-family:var(--mono)}
+.card{background:var(--card);border-radius:var(--r);padding:9px;border:var(--bd);font-size:9px;color:var(--mut)}
+.card b{display:block;color:var(--tx);font-size:11px;margin-bottom:2px}
+.meter{height:5px;border-radius:3px;background:var(--track);margin:5px 0}
+.meter i{display:block;height:100%;width:62%;border-radius:3px;background:var(--ac)}
+.btn{background:var(--ac);color:var(--onac);text-align:center;font-weight:700;font-size:11px;padding:11px;border-radius:var(--rb)}
+.btn2{border:1px solid var(--mut);text-align:center;font-size:9px;padding:8px;border-radius:var(--rb);flex:1;color:var(--tx)}
+.two{display:flex;gap:6px}
+.nav{display:flex;justify-content:space-around;padding:7px 4px 9px;background:var(--nav);font-size:8px;color:var(--mut)}
+.nav span{display:flex;flex-direction:column;align-items:center;gap:2px}
+.nav span.on{color:var(--ac);font-weight:700}
+.nav svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav .pill{background:var(--pill);border-radius:99px;padding:2px 10px}
+.sec{font-size:8px;font-weight:700;color:var(--ac);letter-spacing:.04em;margin:2px 2px -2px}
+.sw{display:flex;align-items:center;gap:6px}.sw div{flex:1}
+.sw u{width:22px;height:12px;border-radius:7px;background:var(--ac);position:relative;text-decoration:none}
+.sw u:after{content:"";position:absolute;right:2px;top:2px;width:8px;height:8px;border-radius:50%;background:var(--onac)}
+.a{--bg:#0e1417;--tx:#e6eef1;--mut:#a9bac0;--card:#1b272c;--bd:0;--r:16px;--rb:22px;--ac:#00c2a8;--onac:#00201b;--track:#26343a;--nav:#131c20;--pill:#1d3a38;--font:system-ui,sans-serif;--mono:system-ui,sans-serif;--ls:0}
+.b{--bg:#0f172a;--tx:#e2e8f0;--mut:#94a3b8;--card:#162033;--bd:1px solid #24324d;--r:10px;--rb:8px;--ac:#00f2fe;--onac:#04202a;--track:#24324d;--nav:#0b1222;--pill:transparent;--font:"Inter",system-ui,sans-serif;--mono:ui-monospace,"JetBrains Mono",monospace;--ls:.02em}
+.c{--bg:#f6f9fa;--tx:#10242a;--mut:#5b7078;--card:#fff;--bd:1px solid #dde7ea;--r:20px;--rb:14px;--ac:#00796b;--onac:#fff;--track:#e2ecee;--nav:#fff;--pill:#d6efea;--font:system-ui,sans-serif;--mono:system-ui,sans-serif;--ls:0}
+.b .g circle.f{stroke:#10b981}
+
+.split{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:640px){.split{grid-template-columns:1fr}}
+.cap{font-size:13px;color:#9fb1b8;margin-top:10px;text-align:center}
+.fr{display:flex;justify-content:space-between;gap:6px;padding:5px 0;border-top:1px solid var(--track);font-size:8px}
+.fr b{font-size:9px;margin:0}.fr em{font-style:normal;color:var(--ac);font-weight:700;white-space:nowrap}.fr em.lk{color:var(--mut)}
+.note{border-left:3px solid #f59e0b;background:#1a1710;padding:10px 12px;border-radius:8px;font-size:13px;color:#e6d9b8;margin:6px 0 22px;max-width:760px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#10181c;border-top:1px solid #26343a;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:14px}
+.bar button{background:#00c2a8;color:#00201b;border:0;border-radius:10px;padding:10px 16px;font-weight:700;min-height:44px;cursor:pointer}
+.opt:focus-visible,.bar button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+</style></head><body class="a"><main><h1>Apex Cleaner: three new helper features</h1><p class="lead">All three use the optional Shizuku helper or a simple hand-off to other apps. Tap one answer per feature, then copy your answers back to me.</p><div class="note">Safety promise for all three: protected apps (alarms, clocks, banking, push, launchers, media, your whitelist) are always skipped. Nothing is force-stopped or deleted. Every change has an undo.</div><h2>1. Background limiter</h2><p class="q">Should apps you pick be stopped from waking up in the background?</p><div class="split"><div class="mockcol"><div class="phone"><div class="scr"><div class="ttl">Apex Cleaner</div><div class="card"><b>Background limit</b>Stops apps waking up behind your back. Never closes anything.<div class="fr"><div><b>Shopping app</b>Woke 212 times today</div><em class="">Limit on</em></div><div class="fr"><div><b>Social app</b>Woke 148 times today</div><em class="">Limit on</em></div><div class="fr"><div><b>Mobile game</b>Woke 61 times today</div><em class="">Off</em></div><div class="fr"><div><b>Bank app</b>Protected</div><em class="lk">Always allowed</em></div><div class="fr"><div><b>Alarm clock</b>Protected</div><em class="lk">Always allowed</em></div><div class="btn" style="margin-top:6px;font-size:9px;padding:7px">Undo all limits</div></div></div><div class="nav"><span>Home</span><span>Shield</span><span>Storage</span><span class="on">Apps</span><span>Settings</span></div></div><p class="cap">Apps tab: each app gets a switch. Protected apps show a lock.</p></div><div class="row" data-q="limit"><div class="opt" role="radio" tabindex="0" aria-checked="false" data-v="manual"><h3>Yes, I choose the apps</h3><p>You flip the switch per app. Nothing happens on its own.</p></div><div class="opt" role="radio" tabindex="0" aria-checked="false" data-v="suggest"><h3>Yes, and suggest apps</h3><p>Apex lists the noisiest apps. You approve each one.</p></div><div class="opt" role="radio" tabindex="0" aria-checked="false" data-v="no"><h3>No</h3><p>Keep Sleepy Apps only.</p></div></div></div><h2>2. Overnight speed-up</h2><p class="q">Should Apex re-optimize your apps at night so they open faster?</p><div class="split"><div class="mockcol"><div class="phone"><div class="scr"><div class="ttl">Apex Cleaner</div><div class="card"><b>Overnight speed-up</b>Re-optimizes your apps so they open faster. Runs only while charging and idle, around 3 AM.<div class="meter"><i style="width:100%"></i></div><div class="fr"><div><b>Last run</b>Last night, 3:12 AM</div><em class="">38 apps</em></div><div class="fr"><div><b>Opening speed</b>Estimated gain</div><em class="">Faster</em></div><div class="sw" style="margin-top:6px"><div>Run nightly</div><u></u></div><div class="btn" style="margin-top:6px;font-size:9px;padding:7px">Run now</div></div></div><div class="nav"><span>Home</span><span>Shield</span><span>Storage</span><span>Apps</span><span class="on">Settings</span></div></div><p class="cap">Settings: one switch plus a Run now button.</p></div><div class="row" data-q="speed"><div class="opt" role="radio" tabindex="0" aria-checked="false" data-v="nightly"><h3>Yes, nightly</h3><p>Runs at 3 AM only while charging and idle.</p></div><div class="opt" role="radio" tabindex="0" aria-checked="false" data-v="button"><h3>Yes, button only</h3><p>Runs only when you tap Run now.</p></div><div class="opt" role="radio" tabindex="0" aria-checked="false" data-v="no"><h3>No</h3><p>Skip it.</p></div></div></div><h2>3. Automation hook</h2><p class="q">Should Tasker or Home Assistant be able to trigger Apex?</p><div class="split"><div class="mockcol"><div class="phone"><div class="scr"><div class="ttl">Apex Cleaner</div><div class="card"><b>Automation</b>Let Tasker or Home Assistant trigger Apex. Off until you switch it on.<div class="sw" style="margin:4px 0"><div>Allow automation</div><u></u></div><div class="fr"><div><b>Clean now</b>Safe cleaner, same rules</div><em class="">Allowed</em></div><div class="fr"><div><b>Battery saver on / off</b>No app is ever closed</div><em class="">Allowed</em></div><div class="fr"><div><b>Tasker</b>Approved by you</div><em class="">Allowed</em></div><div class="fr"><div><b>Unknown app</b>Asked to clean</div><em class="">Blocked</em></div></div></div><div class="nav"><span>Home</span><span>Shield</span><span>Storage</span><span>Apps</span><span class="on">Settings</span></div></div><p class="cap">Settings: off by default. You approve each app that may ask.</p></div><div class="row" data-q="auto"><div class="opt" role="radio" tabindex="0" aria-checked="false" data-v="yes"><h3>Yes</h3><p>Clean now and battery saver on/off, from approved apps only.</p></div><div class="opt" role="radio" tabindex="0" aria-checked="false" data-v="no"><h3>No</h3><p>Keep Apex fully hands-on.</p></div></div></div></main><div class="bar"><span id="count"></span><button id="copy" type="button">Copy my answers</button><span id="msg" role="status"></span></div><script>
+var ans={};try{ans=JSON.parse(localStorage.getItem("apexvote3")||"{}")}catch(e){}
+var names={limit:"Background limiter",speed:"Overnight speed-up",auto:"Automation hook"};
+function paint(){document.querySelectorAll(".row[data-q]").forEach(function(r){r.querySelectorAll(".opt").forEach(function(o){o.setAttribute("aria-checked",String(ans[r.dataset.q]===o.dataset.v))})});document.getElementById("count").textContent=Object.keys(ans).length+" of 3 answered"}
+function pick(o){ans[o.parentNode.dataset.q]=o.dataset.v;try{localStorage.setItem("apexvote3",JSON.stringify(ans))}catch(e){}paint()}
+document.querySelectorAll(".row[data-q] .opt").forEach(function(o){o.addEventListener("click",function(){pick(o)});o.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(o)}})});
+document.getElementById("copy").addEventListener("click",function(){var t="My Apex Cleaner helper-feature votes: "+Object.keys(names).map(function(k){return names[k]+" = "+(ans[k]||"no pick")}).join("; ");var m=document.getElementById("msg");try{navigator.clipboard.writeText(t).then(function(){m.textContent="Copied"},function(){m.textContent=t})}catch(e){m.textContent=t}});
+paint();
+</script></body></html>
