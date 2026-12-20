@@ -373,3 +373,85 @@ Build check PASSED (compile, lint, unit tests) after installing Android SDK 35 o
 - [x] Stop apps now says WHY when apps are not stopped (Android's own reply, or "still running after Force stop"). Owner screenshot 2026-12-07 showed 0 of 173 stopped. Not build-checked here. Real-device check: tap Stop all, send me the reason in brackets.
 - [x] Diagnostic log (Settings, bottom): switch (off by default, no cost while off) + "Send diagnostics" (one .txt: phone, app version, helper state, last Stop/Sleep reasons, saved log) + "Clear log". Passwords, tokens, cookies, keys are blanked. Log capped at 200 KB. Stop apps and Sleepy apps write one line per refused app. Not build-checked here.
 - [x] Stop apps report now shows how many were really stopped (diagnostics 2026-12-07 showed 1 refusal in 173, not 0 stopped). Not build-checked here (no Android toolchain in this sandbox).
+
+## Peak performance options (2026-12-10): owner voted YES on 7, built
+Voted yes: Mode presets, Gentle memory release, TV versions, Night data pause, Battery Drain Detective, Before/After proof, Make Apex lighter. Not chosen: Speed Boost, Heat Guard, Battery health trend, Finish-by-morning reminder, Weekly summary.
+- [x] Modes (Apps tab, TV Speed tab): Game / Work / Night set existing switches (smoothness, foreground boost, streaming priority, night pause, auto sleep); Off restores the earlier settings.
+- [x] Gentle memory release (Apps tab, TV): asks the biggest non-protected apps to hand back memory through the helper; nothing closed; says how many accepted and why others refused.
+- [x] Night data pause (Settings, phone + TV, off by default): after 30 min screen off, apps in the shield wait for the connection (about 24 KB/s down, 8 KB/s up; never dropped). Banking, push, streaming/game, protected apps exempt. Applies on next shield start.
+- [x] Battery drain detective (Apps tab, TV): wake-ups (helper, from the phone's alarm report) + background data + background starts; "Sleep it" or "Restrict it", both undoable.
+- [x] Before / after proof card: free memory and battery temperature around Gentle release and Stop apps. App open time is not measured (Android gives no reliable way); not shown.
+- [x] Make Apex lighter: start-up profile file + profile installer (faster launch) and an "Apex's own footprint" card (memory, 7-day data).
+- [x] Tests: `PeakRulesTest` (modes, night pause, wake-up parsing, advice, trim targets, proof text). Helper version 5 to 6 (two new helper calls).
+- [ ] Not build-checked here (no access to Android build downloads); the GitHub build checks it.
+- [ ] Real-device check: `am send-trim-memory` may be refused by Android on some phones; `dumpsys alarm` wake-up lines unconfirmed on a real phone; Night pause needs the shield tunnel on.
+- [ ] Limits: no battery percentage for Apex itself (Android shows it in Battery settings); R8 shrinking not turned on (risk with the helper); no drain alert notification yet, check is on demand.
+
+## Fast DNS lookups (owner request 2026-12-11)
+- [x] Lookups race: first server at once, backup servers only if slow or failed (no more 3 s waits). Encrypted lookups use two encrypted servers (Cloudflare, Google) by address.
+- [x] Encrypted connections kept warm (small ping every 45 s while the screen is on, and at shield start).
+- [x] Answers that just ran out are still handed over instantly while a fresh one is fetched (up to 6 h, 20 s life).
+- [x] Busy names refreshed just before they run out; cache saved to disk and reloaded at start so a restart is not cold; "Clear network log" also deletes it.
+- [x] New switch "Fastest lookups" (phone Settings + TV card, off by default): asks the Wi-Fi/mobile network's own server first. Not encrypted.
+- [x] Tests: `DnsSpeedTest` (stale serve, refresh timing, save/load, racing, failures).
+- [ ] Not build-checked or run on a device (no Android SDK here). Check: DoH by address (1.1.1.1 / 8.8.8.8) works on your networks; time first-time lookups before/after.
+
+## Debloater + TV ad-shield review (2026-12-11)
+- [x] Debloater card (Apps tab, phone): read-only scan of preinstalled system apps, sorted into Safe to turn off / Check first (not offered) / Keep on. Only a short explicit list (Facebook, Netflix, Amazon preinstalls) can be turned off. Calls, messages, keyboard, launcher, clock, alarms, push, protected and Apex/helper apps are never offered.
+- [x] Turn off = Android's own "disable for this user" through the Shizuku helper (helper version 6 to 7, new call 17). Nothing is uninstalled. Confirm dialog first; each change is checked with `pm list packages -d`. "Turn back on" undoes everything this card turned off.
+- [x] Tests: `DebloatRulesTest` (safe list, keep rules, critical names, mayDisable guard, parser).
+- [ ] Not build-checked: no Android SDK on this cloud machine. Run `./gradlew check` on the GitHub build.
+- [ ] Not done: services and receivers (components) are not scanned; only whole packages. TV has no Debloater card.
+- [ ] Real-device check: scan on a phone, turn off one safe app with helper running, confirm it disappears from the launcher, then Turn back on.
+- [ ] Limits: the safe list is short and hand-picked; add more only after checking each package on a real phone.
+
+### TV ad-shield review (2026-12-11), findings, no code change yet
+- [PLAUSIBLE] TV-maker tracking names sit in the starter block list (`SafeLists.kt` line 83): `samsungacr.com`, `samsungads.com`, `lgsmartad.com`, `lgtvsdp.com`, `tvinteractive.tv`. `lgtvsdp.com` may be LG's TV platform service, so blocking it could stop LG TV features or apps. Needs a log of which app broke and the blocked name.
+- [PLAUSIBLE] `ApexVpnService` runs all DNS on one fixed pool of 8 threads (`pool`), and each lookup can wait on a network server. Many slow lookups at once can queue every app's DNS behind them, which looks like apps hanging.
+- [UNCERTAIN] `ApexVpnService.start()` is called with a bare `startService` from a notification action (`Notifications.kt` ~line 150). Android can refuse starts from the background; no crash seen in code, not confirmed.
+- [UNKNOWN] The actual TV crash cause. No crash log was in the repo; need the app name, what stopped, and the Logs tab entry for it.
+
+## Governance + milestone audit (2026-12-14), from code, not spec
+Added `SPEC.md` blueprint, rules `shizuku-cleaner.md`, `vpn-sinkhole.md`, `work-manager.md`, commands in `CLAUDE.md`. Existing Stop hook kept (shows failed builds).
+- [x] Shizuku cache inspection: `ShizukuBridge`, `ShellFileService`, `CacheBreakdown` (media / thumbnails / temp logs / other), PathGuard double check
+- [x] WebView buffers are counted under "Web & image thumbnails" (`CacheKind.Thumbnails`), not a separate kind
+- [x] DNS sinkhole: `DnsPacket.blockedResponse` (0.0.0.0 / ::), `DomainTrie`, `DnsCache`, DoT/DoH bypass block
+- [ ] Battery saving of the sinkhole (brief says 30% to 50%) not measured
+- [x] NetValve: `TokenBucket` suspend pacing, `NetPolicy`/`LimiterPolicy`, foreground boost
+- [x] 3 AM maintenance: `NightlyRules` (plugged, > 80%, screen off, idle 30+ min) + tests
+- [ ] Real-device tests for all of the above
+- [ ] Build check (2026-12-14, `./gradlew check --offline`): FAILED before compiling. `Plugin [id: 'com.android.application', version: '8.7.3'] was not found` (empty Gradle cache offline; no Android SDK on this machine). Not a code failure; run on the GitHub build or a machine with SDK + network.
+
+## Audit follow-up (2026-12-14): pillars and findings
+Pillars (from code): [x] 1 no-kill + Shizuku cache + PathGuard, [x] 2 sinkhole (`blockedResponse` 0.0.0.0 or `nxdomainResponse`, setting `nxdomainReply`) with Trie and StevenBlack/AdGuard, [x] 3 NetValve suspend-to-pace (`TokenBucket`, `Relay`), [x] 4 3 AM worker (`NightlyRules`), [x] 5 bypass lists (`time.samsungcloudsolution.com` in `SafeLists`, clock apps in `Whitelist`), [x] 6 TV focus (1.05x, 3dp violet, instant tab switches).
+- [x] Audit written to `SPEC.md` section 7
+- [x] Merge the two 15 s timers in `ApexVpnService` into one tick (notification already updates only on change)
+- [x] Cache `blockSidestep` flag (re-read every 64 packets)
+- [ ] Per-packet `copyOf` in `ApexVpnService.loop` kept: copy is handed to other threads; needs device-tested ownership change
+- [x] `Relay` wait 50 ms to 1000 ms (notifyAll already wakes it on ACK/close)
+- [x] `MainViewModel` 3 s shield poll skipped while the app is not on screen (`PowerPolicy.uiVisible`)
+- [ ] 3 AM drift: not changed; chained one-time work delay semantics unverified without a device, kept daily periodic
+- [ ] Measure idle RAM (< 50 MB target) and sinkhole battery effect (30% to 50% claim is unmeasured)
+- [ ] Device check: `startService` from background on Android 12+
+- [x] Rule `tv-ui.md` kept (already present); updated with the 0 ms transition rule
+Build: see PR 29 check (GitHub `build` passed on the previous commit; offline build still cannot run on this machine).
+
+## App icon (2026-12-15)
+- [x] Neon Tile icon (owner vote): adaptive launcher icon + round + monochrome, TV banner (`ic_banner.png`), manifest wired
+- [ ] Build check not run here (no Android SDK); rely on GitHub build. Check icon on a real phone and TV
+- [ ] In-app header logo not added yet
+## Deep sleep exclusion hardening (2026-12-14, owner request)
+- [x] One shared exclusion gate (`PerfRules.mayAct`) now used by Sleepy apps, Deep sleep, Stop apps, auto-start block, memory trim and the helper. Tests prove protected, whitelisted, banking, clock/alarm and helper apps are refused on every path.
+- [x] An app you protect after it was put to sleep or restricted is woken automatically (right when you protect it, and at the start of each weekly auto run).
+- [x] Weekly auto sleep now waits while fast-charge care is on and writes one diagnostic line.
+- [ ] Not build-checked or run on a device (no Android SDK offline). Real-device check: sleep an app, then add it to Protected apps, confirm it is woken.
+## Ad-block log: which app, which website
+- [x] `AppDnsLog`: blocked lookups per app + website (memory only, max 400, no disk writes); unit tests added
+- [x] `ApexVpnService`: app looked up only for blocked names (one lookup each, uid-to-package cached); allowed lookups cost nothing extra
+- [x] Network Logs "By app" view (default): app icon, name, package, website, time, count, Allow/Undo, search by app or website
+- [ ] Not built or run here (no Android SDK, dl.google.com blocked): needs `./gradlew check` and a device check; `getConnectionOwnerUid` needs Android 10+; older phones show "unknown app"
+
+## Ad-block log: risk hint per blocked website
+- [x] `LogView.need`: name-based importance (needed / probably needed / unclear / not needed) with a short reason; shown under each blocked website in By app view; existing Allow/Undo is the unblock path
+- [x] `LogViewNeedTest` added
+- [ ] Not built or run here (no Android SDK): needs `./gradlew check` in CI

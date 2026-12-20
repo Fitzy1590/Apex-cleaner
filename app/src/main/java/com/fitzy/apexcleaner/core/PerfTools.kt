@@ -87,7 +87,7 @@ object PerfTools {
         val target = PerfRules.allowedBuckets[level]?.takeIf { it >= PerfRules.RARE } ?: return -1
         // Defence in depth: protected apps (alarms, clocks, launchers, listeners, widgets, media, banking, whitelist) are dropped here too.
         val prot = protectedSet(ctx)
-        val list = pkgs.filter { it !in prot && !PerfRules.looksLikeAlarmApp(it) }
+        val list = PerfRules.allowedTargets(pkgs, prot)
         var already = 0; var unreadable = 0; var refused = 0; var why = ""
         val r = ShizukuBridge.withService(ctx) { svc ->
             var n = 0
@@ -127,10 +127,11 @@ object PerfTools {
     /** Android's "Force stop" for each app (owner request 2026-12-07). Protected apps are dropped again here and in the helper. Returns how many were stopped, or -1 if the helper is not ready. */
     fun stopAll(ctx: Context, pkgs: List<String>): Int {
         val prot = protectedSet(ctx)
-        val list = pkgs.filter { it !in prot && !PerfRules.looksLikeAlarmApp(it) }
+        val list = PerfRules.allowedTargets(pkgs, prot)
         lastStopTried = list.size; lastStopWhy = ""
         DiagLog.log(ctx, "stop", "start, ${list.size} apps")
-        return ShizukuBridge.withService(ctx) { svc -> list.count { p -> runCatching { svc.forceStop(p) }.getOrDefault(false).also { ok -> if (!ok) { val w = svc.lastOutput(); if (lastStopWhy.isEmpty()) lastStopWhy = w; DiagLog.log(ctx, "stop", "$p refused: $w") } } }.also { n -> lastStopDone = n; DiagLog.log(ctx, "stop", "done, $n of ${list.size} stopped") } } ?: -1.also { DiagLog.log(ctx, "stop", "helper not ready: ${ShizukuBridge.lastFailure}") }
+        val proofBefore = PeakTools.snap(ctx)
+        return ShizukuBridge.withService(ctx) { svc -> list.count { p -> runCatching { svc.forceStop(p) }.getOrDefault(false).also { ok -> if (!ok) { val w = svc.lastOutput(); if (lastStopWhy.isEmpty()) lastStopWhy = w; DiagLog.log(ctx, "stop", "$p refused: $w") } } }.also { n -> lastStopDone = n; DiagLog.log(ctx, "stop", "done, $n of ${list.size} stopped"); Thread.sleep(1500); PeakTools.saveProof(ctx, "Stop apps", proofBefore, PeakTools.snap(ctx)) } } ?: -1.also { DiagLog.log(ctx, "stop", "helper not ready: ${ShizukuBridge.lastFailure}") }
     }
 
     /** How many apps the last [stopAll] tried; the rest came back or were refused. */
@@ -141,7 +142,7 @@ object PerfTools {
     /** Stops the given apps from running or starting themselves in the background (Android's "Restricted" background setting). Remembered so [allowAutoStart] can undo it. -1 = helper not ready. */
     fun blockAutoStart(ctx: Context, pkgs: List<String>): Int {
         val prot = protectedSet(ctx)
-        val list = pkgs.filter { it !in prot && !PerfRules.looksLikeAlarmApp(it) }
+        val list = PerfRules.allowedTargets(pkgs, prot)
         val done = prefs(ctx).getStringSet(NOBG, emptySet()).orEmpty().toMutableSet()
         return ShizukuBridge.withService(ctx) { svc ->
             var n = 0
@@ -161,6 +162,29 @@ object PerfTools {
         return ShizukuBridge.withService(ctx) { svc ->
             var n = 0
             for (p in saved) if (runCatching { svc.setBackgroundBlocked(p, false) }.getOrDefault(false)) { left -= p; n++; prefs(ctx).edit().putStringSet(NOBG, left.toSet()).apply() }
+            n
+        } ?: -1
+    }
+
+    /**
+     * Exclusion list always wins: apps protected AFTER they were slept or restricted are put back to their old level / Android's normal setting.
+     * One-shot, no loop. Returns how many were restored, or -1 if the helper is not ready. Call off the main thread.
+     */
+    fun restoreExcluded(ctx: Context): Int {
+        val prot = protectedSet(ctx)
+        val sleepers = PerfRules.nowExcluded(prefs(ctx).getStringSet(SLEPT, emptySet()).orEmpty(), prot)
+        val blocked = PerfRules.nowExcluded(prefs(ctx).getStringSet(NOBG, emptySet()).orEmpty(), prot)
+        if (sleepers.isEmpty() && blocked.isEmpty()) return 0
+        return ShizukuBridge.withService(ctx) { svc ->
+            var n = 0
+            val s = prefs(ctx).getStringSet(SLEPT, emptySet()).orEmpty().toMutableSet()
+            for (e in sleepers) {
+                val level = PerfRules.bucketName(e.substringAfter('|').toIntOrNull() ?: -1) ?: "working_set"
+                if (runCatching { svc.setStandbyBucket(e.substringBefore('|'), level) }.getOrDefault(false)) { s -= e; n++; prefs(ctx).edit().putStringSet(SLEPT, s.toSet()).apply() }
+            }
+            val b = prefs(ctx).getStringSet(NOBG, emptySet()).orEmpty().toMutableSet()
+            for (p in blocked) if (runCatching { svc.setBackgroundBlocked(p, false) }.getOrDefault(false)) { b -= p; n++; prefs(ctx).edit().putStringSet(NOBG, b.toSet()).apply() }
+            DiagLog.log(ctx, "sleep", "restored $n newly protected app(s)")
             n
         } ?: -1
     }
@@ -197,7 +221,7 @@ object PerfTools {
 
     // ---- Hungry apps (read only) ----
     /** Data used while an app was not on screen over the last 7 days, plus how often it started background services. Best effort. */
-    fun hungry(ctx: Context): List<HungryApp> {
+    fun hungry(ctx: Context, limit: Int = 8): List<HungryApp> {
         val now = System.currentTimeMillis()
         val start = now - 7 * DAY
         val perUid = HashMap<Int, Long>()
@@ -225,6 +249,6 @@ object PerfTools {
             .map { HungryApp(it.packageName, it.loadLabel(pm).toString(), perUid[it.uid] ?: 0L, starts[it.packageName] ?: 0) }
             .filter { it.backgroundBytes >= (5L shl 20) || it.serviceStarts >= 20 }
             .sortedByDescending { it.backgroundBytes }
-            .take(8)
+            .take(limit)
     }
 }

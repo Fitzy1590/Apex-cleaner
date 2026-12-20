@@ -36,6 +36,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.fitzy.apexcleaner.core.AppLite
 import com.fitzy.apexcleaner.core.AppSettings
+import com.fitzy.apexcleaner.core.DebloatRules
+import com.fitzy.apexcleaner.core.DebloatTools
 import com.fitzy.apexcleaner.core.HelperState
 import com.fitzy.apexcleaner.core.HungryApp
 import com.fitzy.apexcleaner.core.InstantMode
@@ -141,6 +143,69 @@ fun SleepyAppsCard(helper: HelperState) {
             }
             if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall)
         }
+    }
+}
+
+/** Debloater: scans preinstalled system apps and turns off only the explicit safe list (Android's own "turn off", undoable). */
+@Composable
+fun DebloatCard(helper: HelperState) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var items by remember { mutableStateOf<List<DebloatTools.Item>?>(null) }
+    var working by remember { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf("") }
+    var offCount by remember { mutableIntStateOf(DebloatTools.turnedOff(ctx).size) }
+    fun rescan() = scope.launch(Dispatchers.Main) { items = withContext(Dispatchers.IO) { DebloatTools.scan(ctx) } }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Debloater", style = MaterialTheme.typography.titleMedium)
+            Text("Scans the apps that came with your phone. Only a short list of known extras (for example Facebook and Netflix preinstalls) can be turned off. Turning off hides the app; nothing is uninstalled and \"Turn back on\" undoes it. Calls, messages, keyboard, launcher, clock, alarms, push and anything protected are never offered.", style = MaterialTheme.typography.bodySmall)
+            val list = items
+            if (list == null) {
+                Button(onClick = { rescan() }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Scan phone apps") }
+            } else {
+                val safe = list.filter { it.verdict == DebloatRules.Verdict.SAFE && !it.off }
+                Text("${safe.size} safe to turn off · ${list.count { it.verdict == DebloatRules.Verdict.CHECK }} to check first (not offered) · ${list.count { it.verdict == DebloatRules.Verdict.KEEP }} keep on", style = MaterialTheme.typography.bodyMedium)
+                list.filter { it.verdict == DebloatRules.Verdict.SAFE }.take(8).forEach { i ->
+                    Text("${i.label}${if (i.off) " (already off)" else ""}: ${i.reason}", style = MaterialTheme.typography.bodySmall)
+                }
+                if (safe.isNotEmpty()) {
+                    if (helper != HelperState.Ready) Text("Turning off needs the helper app running (see Storage tab).", style = MaterialTheme.typography.bodySmall)
+                    else Button(onClick = { confirm = true }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text(if (working) "Working…" else "Turn off ${safe.size} safe app(s)") }
+                }
+                if (offCount > 0) OutlinedButton(onClick = {
+                    working = true
+                    scope.launch(Dispatchers.Main) {
+                        val n = withContext(Dispatchers.IO) { DebloatTools.turnBackOn(ctx) }
+                        offCount = DebloatTools.turnedOff(ctx).size; working = false
+                        note = if (n < 0) "Could not turn apps back on. ${ShizukuBridge.lastFailure}" else "$n app(s) turned back on."
+                        rescan()
+                    }
+                }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Turn back on $offCount app(s)") }
+                TextButton(onClick = { rescan() }, enabled = !working) { Text("Scan again") }
+            }
+            if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    if (confirm) {
+        val safe = items.orEmpty().filter { it.verdict == DebloatRules.Verdict.SAFE && !it.off }
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text("Turn off ${safe.size} app(s)?") },
+            text = { Text("These apps will be switched off until you turn them back on here. Nothing is uninstalled. Continue?") },
+            confirmButton = { TextButton(onClick = {
+                confirm = false; working = true
+                scope.launch(Dispatchers.Main) {
+                    val n = withContext(Dispatchers.IO) { DebloatTools.turnOff(ctx, safe.map { it.pkg }) }
+                    offCount = DebloatTools.turnedOff(ctx).size; working = false
+                    note = if (n < 0) "Could not turn apps off. ${ShizukuBridge.lastFailure} Nothing was changed." else "$n of ${safe.size} app(s) turned off. Each one was checked."
+                    rescan()
+                }
+            }) { Text("Turn off") } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
+        )
     }
 }
 

@@ -51,6 +51,7 @@ data class UiState(
     val listDomains: Int = 0,
     val bankingAppsFound: Int = 0,
     val history: List<com.fitzy.apexcleaner.net.DomainStat> = emptyList(),
+    val appLog: List<com.fitzy.apexcleaner.net.AppDomainStat> = emptyList(),
     val rules: Map<String, com.fitzy.apexcleaner.net.Rule> = emptyMap(),
     val nightClean: Boolean = true,
     val encryptedDns: Boolean = true,
@@ -84,9 +85,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             com.fitzy.apexcleaner.net.ShieldRules.ensureLoaded(ctx)
             // Refresh the log every few seconds while the app is open.
             while (true) {
-                val h = com.fitzy.apexcleaner.net.ShieldRules.history.top(200)
-                val r = com.fitzy.apexcleaner.net.ShieldRules.rules(ctx)
-                _state.update { it.copy(history = h, rules = r) }
+                if (com.fitzy.apexcleaner.core.PowerPolicy.uiVisible) {
+                    val h = com.fitzy.apexcleaner.net.ShieldRules.history.top(200)
+                    val r = com.fitzy.apexcleaner.net.ShieldRules.rules(ctx)
+                    _state.update { it.copy(history = h, rules = r, appLog = com.fitzy.apexcleaner.net.ShieldRules.appLog.snapshot()) }
+                }
                 kotlinx.coroutines.delay(3000)
             }
         }
@@ -194,7 +197,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearHistory() {
         com.fitzy.apexcleaner.net.ShieldRules.clearHistory(ctx)
-        _state.update { it.copy(history = emptyList()) }
+        _state.update { it.copy(history = emptyList(), appLog = emptyList()) }
     }
 
     fun boost() = launchBusy {

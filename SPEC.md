@@ -1,4 +1,66 @@
-# Apex Cleaner: Feature Spec
+# Apex Cleaner: Technical Architecture Blueprint
+
+Code state, not wishes. Checkboxes of what is built live in `FEATURE_PROGRESS.md`. Package `com.fitzy.apexcleaner`; Kotlin, Compose (phone Material 3, TV Compose TV 1.0.0), WorkManager, Shizuku API (optional helper). Gradle: `./gradlew check --offline 2>&1 | head -50`.
+
+## 1. No-Kill Process Policy
+- No background task-killer loops: restart loops drain battery. No automatic stopping, no `killBackgroundProcesses` loops.
+- Only exception (owner request 2026-12-07): the **Stop apps** tool. One tap plus confirm, via the Shizuku helper (`forceStop`), list from `PerfRules.stoppable`. Never protected, whitelisted, alarm/clock, system, keyboard or accessibility apps.
+- Battery saving otherwise = slow Apex's own work (`PowerPolicy`) and restrict background-run only when the owner taps, always undoable.
+
+## 2. Shizuku IPC Cache Inspection (no root)
+- `ShizukuBridge.withService` binds `ShellFileService` (AIDL `IShellFiles`) running as the Shizuku shell user.
+- `CacheBreakdown` scans each app's cache folder read-only and sorts into media, web/image thumbnails (incl. webview), temp logs and other. Without the helper: Android's own space request (`OtherAppCaches`).
+- Deletes only through PathGuard (section 3), plus a second check inside the helper.
+
+## 3. PathGuard Safety Guard
+- `PathGuard` is the only delete gatekeeper (`PathGuardTest`). Immutable blacklist: `shared_prefs`, `databases`, logins/tokens, settings, user media and documents, chat backups.
+- Narrow owner-confirmed exceptions: `mayDeleteChosenFile` (Largest files), `maySweepFile` (chat media / screenshots sweeps).
+
+## 4. Pre-Resolution Local DNS Sinkhole
+- `ApexVpnService` (local `VpnService`) parses each DNS query (`DnsPacket`), matches with `DomainTrie`, and answers `0.0.0.0` / `::` for ad/tracker domains locally, so no radio request is made for them.
+- Allowed names go to `DnsUpstream` (DoH with plain fallback) via `DnsCache` (stale-serve, refresh, disk save). DoT (853) and DoH-bypass names are blocked (`SidestepGuard`).
+- Safe lists (banking, push, clock, DRM, whitelist) always win over blocklists. Blocklists: StevenBlack, AdGuard, HaGeZi balanced, built-in starter list.
+- The brief's "30% to 50% background battery saving" is **[UNKNOWN]**: not measured in this repo; do not claim it in the app.
+
+## 5. NetValve Traffic Engine
+- `TokenBucket.acquire` suspends; packets are never dropped. `NetPolicy` / `LimiterPolicy` decide who is paced (background apps only, Wi-Fi/mobile profiles, Foreground boost ~8 Mbps / 2 Mbps up).
+- Never paced: on-screen app (incl. split-screen), streaming/media/game, VoIP, banking, push, clock, launchers, whitelist, DNS.
+
+## 6. 3 AM WorkManager Maintenance Worker
+- `NightlyRules.delayToNextThreeAm` schedules; `NightlyRules.canRun` gates: plugged in AND battery > 80% AND screen off AND idle >= 30 min. `Workers` / `PowerPolicy` use charging + device-idle constraints.
+- Conditions not met: reschedule, no retry loop.
+
+## 7. Audit findings (2026-12-14, read from code; nothing measured on a device)
+Pillars 1 to 6 of the brief are already built; see `FEATURE_PROGRESS.md`. Findings below are proposals, not done work.
+
+**Polling and services**
+- [ESTABLISHED] `ApexVpnService` ran two separate 15 s timer tasks while the shield is on. Merged into one tick (done 2026-12-14). Correction to the first audit text: a Java scheduled executor does not hold a wake lock, so it does not wake a sleeping CPU by itself; the cost is CPU work while the phone is awake.
+- [ESTABLISHED] `MainViewModel` polled shield history every 3 s even with the app in the background. Now skipped while the app screen is not showing (`PowerPolicy.uiVisible`, done 2026-12-14). A flow-based push is still a possible later step.
+- [ESTABLISHED] `Relay` readers/writers wait with `wait(50)` polling when the app's TCP window is full, one thread per connection. Done 2026-12-14: wait is now 1000 ms (every ACK and close already call `notifyAll`), so polling drops 20x. Costs wakeups only while the limiter is active.
+- [ESTABLISHED] `ApexVpnService.loop` copies every packet (`buf.copyOf(n)`) and reads a preference per packet (`blockSidestep`). Done 2026-12-14: the flag is re-read every 64 packets. The per-packet `copyOf` is kept: the copy is handed to other threads and the flow table, and ownership was not proven safe to change without a device test.
+- [ESTABLISHED] Two foreground-style services exist (`TunerService` light service, `ApexVpnService`), both `START_STICKY`. The VPN one is required. Proposal: keep `TunerService` off unless charging engine needs it (charging already has its own receiver).
+- [ESTABLISHED] WorkManager already holds the deferred work (`light_check` 30 min, `auto_sleep` 7 d, `deep_clean` daily with a 3 AM first delay). No legacy loop was found that needs moving to WorkManager.
+- [PLAUSIBLE] Daily periodic work drifts from 3:00 AM after the first run (WorkManager flex and Doze). Proposal: chain `OneTimeWorkRequest` with `delayToNextThreeAm` instead of `PeriodicWorkRequest`.
+- [PLAUSIBLE] `DeepCleanWorker` returns `Result.retry()` when conditions fail (`Workers.kt` line 27); WorkManager applies backoff, so it is not a tight loop, but a fresh one-time request at the next 3 AM is cleaner.
+- [UNCERTAIN] `ApexVpnService.start()` uses a bare `startService` (`ApexVpnService.kt` line 466). Android 12+ may refuse background starts. Verify on a device.
+
+**Memory and RAM**
+- [ESTABLISHED] Only bitmap code: `AdBoxHider` screenshot (`wrapHardwareBuffer` copy), short-lived. No other bitmap decoding found.
+- [ESTABLISHED] No `GlobalScope`, `runBlocking` or static `Context` holders found. Raw `Thread` is used for `apex-dns`, `apex-lists`, relay and mitm sessions; they end when the tunnel stops.
+- [UNKNOWN] Idle RAM under 50 MB: not measured. The ad lists (6 lists, Trie of hashed arrays) are the main heap cost. Measure with `adb shell dumpsys meminfo com.fitzy.apexcleaner` with the shield on and off.
+
+**Safety (PathGuard)**
+- [ESTABLISHED] All delete paths go through `PathGuard`; `PathGuardTest` covers it, and the helper checks again. No code path found that deletes `shared_prefs`, `databases` or login data.
+
+**Better APIs worth a vote (not built)**
+- `NetworkStatsManager` / `UsageStatsManager` for on-screen detection instead of a 1 s poll in the limiter: use `UsageEvents` listener only on screen-state change.
+- `ConnectivityManager.registerDefaultNetworkCallback` instead of timers for network-change work.
+- Android 15 `ApplicationExitInfo` and `StorageStatsManager` for read-only diagnostics without helper calls.
+- `DnsUpstream` over `Cronet` or HTTP/3 DoH: unmeasured gain; keep current engine (owner voted 2026-11-22).
+
+---
+# Feature decisions (history)
+
 
 ## Existing (see FEATURE_PROGRESS.md)
 Safe storage cleaner, quiet background tuner, no-kill battery saver, 1-tap notification actions, phone + TV dashboards, optional Shizuku helper.

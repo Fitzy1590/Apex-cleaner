@@ -46,6 +46,9 @@ class MainActivity : ComponentActivity() {
         }, 2500)
     }
 
+    override fun onStart() { super.onStart(); PowerPolicy.uiVisible = true }
+    override fun onStop() { PowerPolicy.uiVisible = false; super.onStop() }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Shizuku.addRequestPermissionResultListener(helperListener)

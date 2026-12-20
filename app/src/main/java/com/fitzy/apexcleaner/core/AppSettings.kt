@@ -4,6 +4,9 @@ import android.content.Context
 
 /** Simple on/off choices from the Settings page, kept on the device. */
 object AppSettings {
+    /** On Android TV the shield defaults to light mode (lookups only) so video never goes through the relay (owner choice 2026-12-18). */
+    private fun isTv(ctx: Context) = (ctx.getSystemService(Context.UI_MODE_SERVICE) as android.app.UiModeManager).currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+
     private fun p(ctx: Context) = ctx.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     /** Weekly automatic sleep for long-unused apps. Off until switched on; runs only while charging and idle. */
@@ -19,6 +22,10 @@ object AppSettings {
 
     fun encryptedDns(ctx: Context) = p(ctx).getBoolean("doh", true)
     fun setEncryptedDns(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("doh", on).apply()
+
+    /** Ask the lookup server of the Wi-Fi or mobile network first (fastest, but those lookups are not encrypted). Off by default. */
+    fun routerDns(ctx: Context) = p(ctx).getBoolean("router_dns", false)
+    fun setRouterDns(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("router_dns", on).apply()
 
     /** Blocked names answered "this site does not exist" (most ad kits then report "no ad" and collapse the slot). On by default. */
     fun nxdomainReply(ctx: Context) = p(ctx).getBoolean("nxdomain", true)
@@ -41,7 +48,7 @@ object AppSettings {
     fun setHideAdNotices(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("hide_ad_notices", on).apply()
 
     /** Streaming priority (speed limiter for other apps while a video, music or game app is on screen). On by default. */
-    fun limiter(ctx: Context) = p(ctx).getBoolean("limiter", true)
+    fun limiter(ctx: Context) = p(ctx).getBoolean("limiter", !isTv(ctx))
     fun setLimiter(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("limiter", on).apply()
 
     /** Foreground boost: while you use an app, background apps in the shield share a slice of the connection (needs Streaming priority). On by default (owner request 2026-12-03). */
@@ -67,4 +74,8 @@ object AppSettings {
     /** Soft chime when charging reaches the limit. Off by default. */
     fun chargeChime(ctx: Context) = p(ctx).getBoolean("charge_chime", false)
     fun setChargeChime(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("charge_chime", on).apply()
+
+    /** Night data pause: after 30 minutes of screen-off, apps in the shield wait for the connection. Off by default. */
+    fun nightPause(ctx: Context) = p(ctx).getBoolean("night_pause", false)
+    fun setNightPause(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("night_pause", on).apply()
 }

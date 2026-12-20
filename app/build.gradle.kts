@@ -61,6 +61,7 @@ dependencies {
     implementation(libs.tv.material)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     testImplementation(libs.junit)
     testImplementation("org.json:json:20240303")
 }

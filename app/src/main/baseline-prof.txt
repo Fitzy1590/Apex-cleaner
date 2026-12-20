@@ -1,0 +1,10 @@
+# Hand-written start-up profile: the screens and engine pieces every launch touches. Compiled ahead of time by Android so Apex opens faster.
+HSPLcom/fitzy/apexcleaner/MainActivity;->**(**)**
+HSPLcom/fitzy/apexcleaner/ui/MainViewModel;->**(**)**
+HSPLcom/fitzy/apexcleaner/ui/theme/**;->**(**)**
+HSPLcom/fitzy/apexcleaner/ui/mobile/MobileDashboardKt;->**(**)**
+HSPLcom/fitzy/apexcleaner/ui/tv/TvDashboardKt;->**(**)**
+HSPLcom/fitzy/apexcleaner/ui/FocusFeedbackKt;->**(**)**
+HSPLcom/fitzy/apexcleaner/core/AppSettings;->**(**)**
+Lcom/fitzy/apexcleaner/MainActivity;
+Lcom/fitzy/apexcleaner/ui/MainViewModel;

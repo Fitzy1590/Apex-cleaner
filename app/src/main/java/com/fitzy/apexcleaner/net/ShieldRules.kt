@@ -10,6 +10,7 @@ enum class Rule { ALLOW, DENY }
 object ShieldRules {
     private const val PREFS = "shield_rules"
     val history = DnsHistory()
+    val appLog = AppDnsLog()
     @Volatile var live: FilterEngine? = null
     @Volatile private var loaded = false
     private var sinceSave = 0
@@ -60,5 +61,5 @@ object ShieldRules {
         runCatching { file(ctx).writeText(history.toLines().joinToString("\n")) }
     }
 
-    fun clearHistory(ctx: Context) { history.forget(); file(ctx).delete() }
+    fun clearHistory(ctx: Context) { history.forget(); appLog.forget(); file(ctx).delete(); runCatching { java.io.File(ctx.filesDir, "dns_cache.bin").delete() } }
 }

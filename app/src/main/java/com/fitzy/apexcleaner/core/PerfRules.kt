@@ -22,6 +22,19 @@ object PerfRules {
     /** Owner rule (2026-12-07): alarm, clock and timer apps are never put to sleep. Name check is a safety net on top of the alarm-permission and alarm-intent checks. */
     fun looksLikeAlarmApp(pkg: String): Boolean = pkg.lowercase().let { p -> listOf("alarm", "clock", "timer", "wakeup").any { it in p } }
 
+    /**
+     * The one exclusion gate for every app-touching path (sleep, deep sleep, Stop, restrict, trim, auto runs).
+     * [protectedPkgs] must already hold the whitelist, banking and protected apps. No exceptions.
+     */
+    fun mayAct(pkg: String, protectedPkgs: Set<String>): Boolean =
+        isPackageName(pkg) && pkg !in protectedPkgs && pkg !in ProtectedApps.ALWAYS_PROTECTED && !looksLikeAlarmApp(pkg)
+
+    fun allowedTargets(pkgs: List<String>, protectedPkgs: Set<String>): List<String> = pkgs.filter { mayAct(it, protectedPkgs) }
+
+    /** Saved "pkg|oldValue" or "pkg" entries whose app is excluded now (protected after it was put to sleep). They must be restored. */
+    fun nowExcluded(saved: Set<String>, protectedPkgs: Set<String>): Set<String> =
+        saved.filter { !mayAct(it.substringBefore('|'), protectedPkgs) }.toSet()
+
     fun storageLevel(freePct: Int) = when {
         freePct >= 15 -> StorageLevel.Good
         freePct >= 10 -> StorageLevel.Low
@@ -39,7 +52,7 @@ object PerfRules {
         !a.isSystem && a.lastUsedMs > 0 && now - a.lastUsedMs >= days * DAY && now - a.installedMs >= days * DAY
 
     fun sleepy(apps: List<AppLite>, protectedPkgs: Set<String>, now: Long): List<AppLite> =
-        apps.filter { it.pkg !in protectedPkgs && !looksLikeAlarmApp(it.pkg) && unusedFor(it, now, SLEEP_DAYS) }.sortedBy { it.label.lowercase() }
+        apps.filter { mayAct(it.pkg, protectedPkgs) && unusedFor(it, now, SLEEP_DAYS) }.sortedBy { it.label.lowercase() }
 
     fun forgotten(apps: List<AppLite>, protectedPkgs: Set<String>, now: Long): List<AppLite> =
         apps.filter { it.pkg !in protectedPkgs && unusedFor(it, now, FORGOTTEN_DAYS) }.sortedByDescending { it.sizeBytes }
@@ -68,7 +81,7 @@ object PerfRules {
 
     /** Stop-all list: user-installed apps with a launcher icon, minus protected apps, alarm/clock apps and this app. */
     fun stoppable(apps: List<AppLite>, protectedPkgs: Set<String>): List<AppLite> =
-        apps.filter { !it.isSystem && it.pkg !in protectedPkgs && !looksLikeAlarmApp(it.pkg) }.sortedBy { it.label.lowercase() }
+        apps.filter { !it.isSystem && mayAct(it.pkg, protectedPkgs) }.sortedBy { it.label.lowercase() }
 
     /** True if `cmd appops get ... RUN_ANY_IN_BACKGROUND` says the app is blocked from running in the background. */
     fun backgroundBlocked(out: String): Boolean = Regex("RUN_ANY_IN_BACKGROUND\\s*:\\s*(ignore|deny|errored)", RegexOption.IGNORE_CASE).containsMatchIn(out)
@@ -87,6 +100,10 @@ object PerfRules {
     /** Several processes of one app are added together. */
     fun memoryByApp(procs: List<ProcMem>): List<Pair<String, Long>> =
         procs.groupBy { it.pkg }.map { (k, v) -> k to v.sumOf { it.kb } }.sortedByDescending { it.second }
+
+    /** Apps worth asking to tidy up: not protected, not alarm/clock looking. */
+    fun trimTargets(pkgs: List<String>, protectedPkgs: Set<String>): List<String> =
+        allowedTargets(pkgs, protectedPkgs)
 
     private val videoExt = setOf("mp4", "mkv", "mov", "avi", "3gp", "webm", "m4v")
     enum class FileFilter { All, Videos, Downloads, Old }

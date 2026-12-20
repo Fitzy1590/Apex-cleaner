@@ -67,4 +67,29 @@ class PerfRulesTest {
     }
 
     @Test fun snappyScaleIsAcceptedByTheHelper() = assertTrue(InstantModeRules.isValidScale("0.5"))
+
+    // ---- Exclusion list: no exceptions on any path ----
+    private val excluded = setOf("com.chat.app", "com.bank.app")
+    private val risky = listOf("com.chat.app", "com.bank.app", "com.google.android.deskclock", "com.sec.android.app.clockpackage",
+        "com.android.deskclock", "moe.shizuku.privileged.api", "com.google.android.gms", "com.cool.alarmy", "com.x.timer", "bad name; reboot")
+
+    @Test fun oneGateRefusesEveryExcludedApp() {
+        risky.forEach { assertFalse("$it must be refused", PerfRules.mayAct(it, excluded)) }
+        assertTrue(PerfRules.mayAct("com.game.fun", excluded))
+    }
+
+    @Test fun sleepStopRestrictAndTrimListsAllHonourTheExclusionList() {
+        val apps = (risky + "com.game.fun").map { AppLite(it, it, now - 90 * day, now - 500 * day, 0, false) }
+        assertEquals(listOf("com.game.fun"), PerfRules.sleepy(apps, excluded, now).map { it.pkg })
+        assertEquals(listOf("com.game.fun"), PerfRules.stoppable(apps, excluded).map { it.pkg })
+        assertEquals(listOf("com.game.fun"), PerfRules.allowedTargets(risky + "com.game.fun", excluded))
+        assertEquals(listOf("com.game.fun"), PerfRules.trimTargets(risky + "com.game.fun", excluded))
+    }
+
+    @Test fun appProtectedAfterSleepIsMarkedForRestore() {
+        val saved = setOf("com.chat.app|20", "com.game.fun|30", "com.late.alarmclock|20")
+        assertEquals(setOf("com.chat.app|20", "com.late.alarmclock|20"), PerfRules.nowExcluded(saved, excluded))
+        assertEquals(setOf("com.x.app"), PerfRules.nowExcluded(setOf("com.x.app"), setOf("com.x.app")))
+        assertTrue(PerfRules.nowExcluded(setOf("com.game.fun|30"), excluded).isEmpty())
+    }
 }

@@ -17,6 +17,8 @@ import java.util.concurrent.TimeUnit
  */
 object PowerPolicy {
     @Volatile var screenOn: Boolean = true
+    /** True while the app screen is showing; background polling skips work when false. */
+    @Volatile var uiVisible: Boolean = true
     @Volatile var screenOffSince: Long = 0L
     private const val PREFS = "power"
 

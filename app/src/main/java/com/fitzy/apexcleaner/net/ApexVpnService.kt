@@ -46,6 +46,14 @@ class ApexVpnService : VpnService() {
     /** Recent real answers, so returning to an app or page does not wait on the network again. */
     private val dnsCache = DnsCache()
     private val relayPool = Executors.newCachedThreadPool()
+    /** Asks several lookup servers and takes the first good answer. */
+    private val upstream = DnsUpstream(relayPool)
+    /** Names being refreshed in the background right now (so one name is never refreshed twice at once). */
+    private val refreshing = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private var dnsTicks = 0
+    private class Router(val net: android.net.Network, val addr: InetAddress)
+    @Volatile private var router: Router? = null
+    @Volatile private var routerAt = 0L
     private val timer = Executors.newSingleThreadScheduledExecutor()
     /** Starting the shield (reading the app list, ad lists, opening the tunnel) never runs on the screen thread. */
     private val starter = Executors.newSingleThreadExecutor()
@@ -60,6 +68,8 @@ class ApexVpnService : VpnService() {
     @Volatile private var priorityUids: Set<Int> = emptySet()
     private val tracker = ForegroundTracker()
     private var lastEvents = 0L
+    @Volatile private var screenOffSince = 0L
+    @Volatile private var home: Set<String> = emptySet()
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) { stop(); return START_NOT_STICKY }
@@ -68,7 +78,7 @@ class ApexVpnService : VpnService() {
     }
 
     private fun start() {
-        val wantLimiter = com.fitzy.apexcleaner.core.AppSettings.limiter(this)
+        val wantLimiter = com.fitzy.apexcleaner.core.AppSettings.limiter(this) || com.fitzy.apexcleaner.core.AppSettings.nightPause(this)
         val limited = if (wantLimiter) runCatching { StreamingApps.limitedApps(this) }.getOrDefault(emptySet()) else emptySet()
         // Limiter mode: only the limited apps enter the tunnel (all their traffic, so it can be paced).
         // Priority apps, banking, push and system apps stay outside it and run at full speed.
@@ -94,8 +104,11 @@ class ApexVpnService : VpnService() {
         ShieldRules.apply(this, engine); ShieldRules.live = engine
         AdBlock.ensureLoaded(this)
         com.fitzy.apexcleaner.core.Notifier.refresh(this, force = true)
-        // Keeps the "ads blocked today" card up to date and shows when a pause ends.
-        timer.scheduleWithFixedDelay({ runCatching { com.fitzy.apexcleaner.core.Notifier.refresh(this) } }, 15, 15, java.util.concurrent.TimeUnit.SECONDS)
+        // Lookups are quick from the first second: load what was remembered last time, refresh the busiest names, open the encrypted connections.
+        runCatching { loadCache() }
+        relayPool.execute { runCatching { prefetch(30); warm() } }
+        // One 15 s tick: lookups upkeep, plus the "ads blocked today" card (updates only if something changed; shows when a pause ends).
+        timer.scheduleWithFixedDelay({ runCatching { dnsTick() }; runCatching { com.fitzy.apexcleaner.core.Notifier.refresh(this) } }, 15, 15, java.util.concurrent.TimeUnit.SECONDS)
         if (full) startLimiter()
         // Big ad lists load in the background (and download first if this is the first run).
         Thread({
@@ -145,13 +158,15 @@ class ApexVpnService : VpnService() {
         priority = runCatching { StreamingApps.priorityApps(this) }.getOrDefault(emptySet())
         lastEvents = System.currentTimeMillis() - 3_600_000L
         var tick = 0
-        var home = homeApps()
+        home = homeApps()
         var lastVisible: Set<String>? = null
         priorityUids = uidsOf(priority)
         // Checked every second so an app you switch to is recognised as "on screen" (and never slowed) almost at once.
         timer.scheduleWithFixedDelay({
             runCatching {
-                pollForeground()
+                // Screen off (TV standby): no usage-log polling; it catches up from lastEvents when the screen returns.
+                val interactive = (getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive
+                if (interactive) pollForeground()
                 val enabled = com.fitzy.apexcleaner.core.AppSettings.limiter(this)
                 val boost = com.fitzy.apexcleaner.core.AppSettings.foregroundBoost(this)
                 val fg = tracker.visible.firstOrNull { it in priority || StreamingApps.looksLikeStreaming(it) } ?: tracker.current
@@ -159,10 +174,15 @@ class ApexVpnService : VpnService() {
                 if (vis != lastVisible) { visibleUids = uidsOf(vis); lastVisible = vis }
                 val isPri = { p: String -> p in priority || StreamingApps.looksLikeStreaming(p) }
                 val isHome = { p: String -> p in home }
-                down.setRate(LimiterPolicy.downRate(enabled, fg, isPri, boost, isHome)); up.setRate(LimiterPolicy.upRate(enabled, fg, isPri, boost, isHome))
+                val nowMs = System.currentTimeMillis()
+                if (interactive) screenOffSince = 0L else if (screenOffSince == 0L) screenOffSince = nowMs
+                val night = com.fitzy.apexcleaner.core.NightPause.active(com.fitzy.apexcleaner.core.AppSettings.nightPause(this), screenOffSince, nowMs)
+                down.setRate(if (night) com.fitzy.apexcleaner.core.NightPause.DOWN else LimiterPolicy.downRate(enabled, fg, isPri, boost, isHome))
+                up.setRate(if (night) com.fitzy.apexcleaner.core.NightPause.UP else LimiterPolicy.upRate(enabled, fg, isPri, boost, isHome))
                 ShieldStats.limiting.value = down.rate > 0
                 if (++tick % 30 == 0) flows?.sweep()
-                if (tick % 300 == 0) { priority = StreamingApps.priorityApps(this); priorityUids = uidsOf(priority); home = homeApps() }
+                // Reading every app's label is slow: do it on the worker pool so this 1 s tick (on-screen detection, pacing) never stalls.
+                if (tick % 300 == 0) relayPool.execute { runCatching { priority = StreamingApps.priorityApps(this); priorityUids = uidsOf(priority); home = homeApps() } }
             }
         }, 1, 1, java.util.concurrent.TimeUnit.SECONDS)
     }
@@ -191,6 +211,8 @@ class ApexVpnService : VpnService() {
         val input = FileInputStream(fd.fileDescriptor)
         val output = tunOut ?: FileOutputStream(fd.fileDescriptor)
         val buf = ByteArray(32767)
+        var count = 0
+        var sidestep = com.fitzy.apexcleaner.core.AppSettings.blockSidestep(this)
         try {
             while (running) {
                 val n = input.read(buf)
@@ -198,7 +220,8 @@ class ApexVpnService : VpnService() {
                 TrafficLog.addPacket(buf, n)
                 val pkt = buf.copyOf(n)
                 val h = Packets.header(pkt)
-                val sidestep = com.fitzy.apexcleaner.core.AppSettings.blockSidestep(this)
+                // The switch is re-read every 64 packets instead of on every packet.
+                if (++count and 63 == 0) sidestep = com.fitzy.apexcleaner.core.AppSettings.blockSidestep(this)
                 val isDns = h != null && h.proto == Packets.UDP && n >= h.ihl + 4 && Packets.u16(pkt, h.ihl + 2) == 53 &&
                     (h.dst.contentEquals(FAKE_DNS_BYTES) || sidestep)
                 // A bad packet or a full thread pool must never end the loop or the app.
@@ -261,6 +284,7 @@ class ApexVpnService : VpnService() {
         ShieldRules.record(this, q.name, block); ShieldStats.lookups.value++
         if (block) {
             AdBlock.recordBlocked(this); ShieldStats.blocked.value++
+            ShieldRules.appLog.recordBlocked(dnsAsker(p, ihl), q.name, System.currentTimeMillis())
             ShieldStats.recent.value = (listOf(q.name) + ShieldStats.recent.value).distinct().take(40)
             answer = if (com.fitzy.apexcleaner.core.AppSettings.nxdomainReply(this)) DnsPacket.nxdomainResponse(dns, q) else DnsPacket.blockedResponse(dns, dns.size, q)
         }
@@ -283,32 +307,120 @@ class ApexVpnService : VpnService() {
         MetaAds.shouldBlockFor("graph.facebook.com", pkgs) { AdNoticeRules.isBrowser(it) }
     }.getOrDefault(false)
 
-    /** Encrypted lookup first; plain UDP only if the encrypted one fails. */
+    /** Cached answer at once (even one that just ran out, while a fresh one is fetched); otherwise ask the servers. */
     private fun resolve(query: ByteArray, q: DnsPacket.Question): ByteArray? {
-        dnsCache.get(query, q)?.let { return it }
-        val a = if (com.fitzy.apexcleaner.core.AppSettings.encryptedDns(this)) doh(query) ?: udp(query) else udp(query)
-        if (a != null) dnsCache.put(q, a)
+        val hit = dnsCache.lookup(query, q)
+        if (hit != null) { if (hit.stale) refresh(query, q); return hit.answer }
+        val a = fetch(query)
+        if (a != null) dnsCache.put(q, a, query)
         return a
     }
 
-    private fun doh(query: ByteArray): ByteArray? = runCatching {
-        val c = URL(DOH_URL).openConnection() as HttpsURLConnection
-        c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 3000; c.readTimeout = 3000
+    /** Fetches a new answer in the background and swaps it into the cache. */
+    private fun refresh(query: ByteArray, q: DnsPacket.Question) {
+        val k = "${q.name}|${q.type}"
+        if (!refreshing.add(k)) return
+        val copy = query.copyOf()
+        runCatching { relayPool.execute { try { fetch(copy)?.let { dnsCache.put(q, it, copy) } } finally { refreshing.remove(k) } } }.onFailure { refreshing.remove(k) }
+    }
+
+    /** Refreshes the busiest names that are about to run out (never ones you have since blocked). */
+    private fun prefetch(limit: Int) {
+        val engine = ShieldRules.live
+        dnsCache.dueForRefresh(limit).forEach { qb ->
+            val q = DnsPacket.parseQuestion(qb) ?: return@forEach
+            if (engine?.decide(q.name) == FilterEngine.Verdict.BLOCK) return@forEach
+            refresh(qb, q)
+        }
+    }
+
+    /** Every 15 seconds: refresh favourites (screen on only), keep encrypted connections warm, save the cache now and then. */
+    private fun dnsTick() {
+        dnsTicks++
+        if ((getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive) {
+            prefetch(15)
+            if (dnsTicks % 3 == 0) relayPool.execute { runCatching { warm() } }
+        }
+        if (dnsTicks % 20 == 0) relayPool.execute { runCatching { saveCache() } }
+    }
+
+    /** A tiny lookup to each encrypted server, so the secure connection is already open when a real lookup needs it. */
+    private fun warm() {
+        if (!com.fitzy.apexcleaner.core.AppSettings.encryptedDns(this)) return
+        val ping = byteArrayOf(0x5A, 0x5A, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 1)
+        doh(ping, DOH_CLOUDFLARE); doh(ping, DOH_GOOGLE)
+    }
+
+    private fun cacheFile() = java.io.File(filesDir, "dns_cache.bin")
+    private fun loadCache() { val f = cacheFile(); if (f.isFile && f.length() < 8_000_000) dnsCache.import(f.readBytes()) }
+    private fun saveCache() {
+        if (dnsCache.size == 0) return
+        val tmp = java.io.File(filesDir, "dns_cache.tmp")
+        tmp.writeBytes(dnsCache.export()); if (!tmp.renameTo(cacheFile())) tmp.delete()
+    }
+
+    /**
+     * Asks the lookup servers, fastest plan first. Encrypted lookups go to two encrypted servers (the second only if the first is
+     * slow); plain lookups only as a late fallback. With "Use my network's lookup server" on, the router or carrier answers first.
+     */
+    private fun fetch(query: ByteArray): ByteArray? {
+        val enc = com.fitzy.apexcleaner.core.AppSettings.encryptedDns(this)
+        val r = if (com.fitzy.apexcleaner.core.AppSettings.routerDns(this)) routerDns() else null
+        val cf = DnsUpstream.Source { doh(it, DOH_CLOUDFLARE) }
+        val gg = DnsUpstream.Source { doh(it, DOH_GOOGLE) }
+        val p1 = DnsUpstream.Source { udp(it, FALLBACK_DNS, null) }
+        val p2 = DnsUpstream.Source { udp(it, FALLBACK_DNS_2, null) }
+        val rs = DnsUpstream.Source { udp(it, r!!.addr.hostAddress!!, r.net) }
+        val plan = ArrayList<DnsUpstream.Attempt>()
+        fun add(delayMs: Long, s: DnsUpstream.Source) { plan += DnsUpstream.Attempt(delayMs, s) }
+        if (enc) {
+            if (r != null) { add(0, rs); add(250, cf); add(400, gg); add(1500, p1) } else { add(0, cf); add(120, gg); add(1200, p1) }
+        } else {
+            if (r != null) { add(0, rs); add(200, p1); add(350, p2) } else { add(0, p1); add(120, p2) }
+        }
+        return upstream.resolve(query, plan)
+    }
+
+    /** The lookup server of the Wi-Fi, cable or mobile network underneath the shield (found again every 30 seconds). */
+    private fun routerDns(): Router? {
+        val t = System.currentTimeMillis()
+        if (t - routerAt < 30_000) return router
+        routerAt = t
+        router = runCatching {
+            val cm = getSystemService(CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            cm.allNetworks.mapNotNull { n ->
+                val caps = cm.getNetworkCapabilities(n) ?: return@mapNotNull null
+                if (caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) || !caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)) return@mapNotNull null
+                val a = cm.getLinkProperties(n)?.dnsServers?.firstOrNull { it is java.net.Inet4Address && !it.address.contentEquals(FAKE_DNS_BYTES) && !it.isLoopbackAddress && !it.isAnyLocalAddress }
+                    ?: return@mapNotNull null
+                val home = caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)
+                (if (home) 0 else 1) to Router(n, a)
+            }.minByOrNull { it.first }?.second
+        }.getOrNull()
+        return router
+    }
+
+    /** One encrypted lookup. The connection is kept open by the system between lookups. */
+    private fun doh(query: ByteArray, url: String): ByteArray? = runCatching {
+        val c = URL(url).openConnection() as HttpsURLConnection
+        c.requestMethod = "POST"; c.doOutput = true; c.useCaches = false; c.connectTimeout = 2500; c.readTimeout = 2500
         c.setRequestProperty("Content-Type", "application/dns-message"); c.setRequestProperty("Accept", "application/dns-message")
         c.outputStream.use { it.write(query) }
-        if (c.responseCode == 200) c.inputStream.use { it.readBytes() } else null
+        if (c.responseCode == 200) c.inputStream.use { it.readBytes() } else { runCatching { c.errorStream?.close() }; null }
     }.getOrNull()
 
-    private fun udp(query: ByteArray): ByteArray? = runCatching {
+    private fun udp(query: ByteArray, host: String, net: android.net.Network?): ByteArray? = runCatching {
         DatagramSocket().use { s ->
-            s.soTimeout = 3000
-            s.send(DatagramPacket(query, query.size, InetAddress.getByName(FALLBACK_DNS), 53))
+            net?.bindSocket(s)
+            s.soTimeout = 2500
+            s.send(DatagramPacket(query, query.size, InetAddress.getByName(host), 53))
             val r = DatagramPacket(ByteArray(4096), 4096); s.receive(r); r.data.copyOf(r.length)
         }
     }.getOrNull()
 
     /** Builds the reply packet: addresses and ports swapped, new IPv4 header checksum, UDP checksum left at 0. */
-    private fun appLabel(uid: Int): String = if (uid < 0) "unknown app" else runCatching { packageManager.getPackagesForUid(uid)?.firstOrNull() }.getOrNull() ?: "uid $uid"
+    private val uidPkg = java.util.concurrent.ConcurrentHashMap<Int, String>()
+    private fun appLabel(uid: Int): String = if (uid < 0) "unknown app" else uidPkg.getOrPut(uid) { runCatching { packageManager.getPackagesForUid(uid)?.firstOrNull() }.getOrNull() ?: "uid $uid" }
 
     /** Names the app behind a DNS question for Live Traffic; only called while recording. */
     private fun dnsAsker(p: ByteArray, ihl: Int): String = runCatching {
@@ -337,6 +449,7 @@ class ApexVpnService : VpnService() {
     private fun stop() {
         runCatching { tunOut = null }
         running = false; ShieldStats.running.value = false; ShieldStats.limiterOn.value = false; ShieldStats.limiting.value = false; ShieldStats.listNames.value = 0
+        runCatching { saveCache() }
         ShieldRules.live = null; dnsCache.clear(); ShieldRules.save(this); AdBlock.save(this); flows?.closeAll(); flows = null
         runCatching { tun?.close() }; tun = null
         com.fitzy.apexcleaner.core.Notifier.refresh(this, force = true)
@@ -352,8 +465,11 @@ class ApexVpnService : VpnService() {
         private const val LOCAL_ADDR = "10.111.222.1"
         private const val FAKE_DNS = "10.111.222.2"
         private val FAKE_DNS_BYTES = byteArrayOf(10, 111.toByte(), 222.toByte(), 2)
-        private const val DOH_URL = "https://cloudflare-dns.com/dns-query"
+        // Encrypted servers are reached by address (no extra name lookup first); both publish certificates for these addresses.
+        private const val DOH_CLOUDFLARE = "https://1.1.1.1/dns-query"
+        private const val DOH_GOOGLE = "https://8.8.8.8/dns-query"
         private const val FALLBACK_DNS = "1.1.1.1"
+        private const val FALLBACK_DNS_2 = "8.8.8.8"
 
         fun start(ctx: Context) { ctx.startService(Intent(ctx, ApexVpnService::class.java)) }
         fun stop(ctx: Context) { ctx.startService(Intent(ctx, ApexVpnService::class.java).setAction(ACTION_STOP)) }

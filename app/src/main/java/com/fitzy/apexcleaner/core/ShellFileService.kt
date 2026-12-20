@@ -48,7 +48,7 @@ class ShellFileService : IShellFiles.Stub() {
         if (PerfRules.isPackageName(pkg)) PerfRules.parseBucket(run(arrayOf("am", "get-standby-bucket", pkg))) else -1
 
     override fun setStandbyBucket(pkg: String, bucket: String): Boolean =
-        PerfRules.isPackageName(pkg) && pkg !in ProtectedApps.ALWAYS_PROTECTED && !PerfRules.looksLikeAlarmApp(pkg) && PerfRules.allowedBuckets.containsKey(bucket) &&
+        mayTouch(pkg) && PerfRules.allowedBuckets.containsKey(bucket) &&
             run(arrayOf("am", "set-standby-bucket", pkg, bucket)).isBlank()
 
     override fun lastOutput(): String = last
@@ -86,10 +86,30 @@ class ShellFileService : IShellFiles.Stub() {
         else run(arrayOf("cmd", "appops", "get", pkg, "RUN_ANY_IN_BACKGROUND")).let { if (it.contains("RUN_ANY_IN_BACKGROUND")) (if (PerfRules.backgroundBlocked(it)) 1 else 0) else -1 }
 
     /** Same refusals as sleep: bad names, clock/system/push/helper apps, alarm-looking names. */
-    private fun mayTouch(pkg: String) = PerfRules.isPackageName(pkg) && pkg !in ProtectedApps.ALWAYS_PROTECTED && !PerfRules.looksLikeAlarmApp(pkg)
+    private fun mayTouch(pkg: String) = PerfRules.mayAct(pkg, emptySet())
 
     override fun memoryByProcess(): Array<String> =
         PerfRules.parseMeminfo(run(arrayOf("dumpsys", "meminfo"))).take(80).map { "${it.kb}\t${it.process}" }.toTypedArray()
+
+    /** Asks one app to give back spare memory (Android's own trim request). Never closes it. Same refusals as sleep. */
+    override fun trimMemory(pkg: String): Boolean =
+        mayTouch(pkg) && run(arrayOf("am", "send-trim-memory", "--user", "0", pkg, "BACKGROUND")).isBlank()
+
+    /** "wakeups<TAB>package" lines from Android's alarm report, most first (read only). */
+    override fun wakeups(): Array<String> =
+        DrainRules.parseWakeups(run(arrayOf("dumpsys", "alarm"))).take(60).map { "${it.wakeups}\t${it.pkg}" }.toTypedArray()
+
+    /** Debloater: only the explicit safe list can be turned off; turning back on is always allowed for a valid name. Checked with pm list packages -d. */
+    override fun setPackageEnabled(pkg: String, enabled: Boolean): Boolean {
+        if (!PerfRules.isPackageName(pkg)) return false
+        if (enabled) run(arrayOf("pm", "enable", "--user", "0", pkg))
+        else {
+            if (!DebloatRules.mayDisable(pkg, ProtectedApps.ALWAYS_PROTECTED.contains(pkg))) { last = "refused: not on the safe list"; return false }
+            run(arrayOf("pm", "disable-user", "--user", "0", pkg))
+        }
+        val off = DebloatRules.parseDisabled(run(arrayOf("pm", "list", "packages", "-d", "--user", "0")))
+        return (pkg in off) == !enabled
+    }
 
     @Volatile private var last = ""
 
