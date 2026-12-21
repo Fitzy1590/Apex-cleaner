@@ -24,6 +24,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
+import com.fitzy.apexcleaner.ui.theme.ApexSwitch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -174,13 +175,14 @@ fun MobileDashboard(
                                 )
                                 if (state.bankingAppsFound > 0) Text("${state.bankingAppsFound} banking or payment apps found here skip the shield completely, so their security checks stay valid.", style = MaterialTheme.typography.bodySmall)
                             }
-                            Switch(checked = state.shieldOn && !shieldPaused, onCheckedChange = onShield)
+                            ApexSwitch(checked = state.shieldOn && !shieldPaused, onCheckedChange = onShield)
                         }
                         Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
                             OutlinedButton(onClick = onUpdateLists, enabled = !state.busy, modifier = Modifier.heightIn(min = 44.dp)) { Text("Update ad lists") }
                         }
                     }
                 }
+                item { SpoofCard() }
                 item {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -364,7 +366,7 @@ fun MobileDashboard(
                                         Text("Diagnostic log", style = MaterialTheme.typography.titleMedium)
                                         Text("Off by default and costs nothing while off. Switch on, repeat the problem, then tap Send. Passwords, logins and keys are blanked out.", style = MaterialTheme.typography.bodySmall)
                                     }
-                                    Switch(checked = diag, onCheckedChange = { diag = it; com.fitzy.apexcleaner.core.DiagLog.setEnabled(c, it) })
+                                    ApexSwitch(checked = diag, onCheckedChange = { diag = it; com.fitzy.apexcleaner.core.DiagLog.setEnabled(c, it) })
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     OutlinedButton(onClick = { com.fitzy.apexcleaner.core.DiagLog.export(c) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Send diagnostics") }
@@ -387,7 +389,7 @@ private fun AppRow(app: AppEntry, onToggle: (String) -> Unit) {
             Text(app.label)
             if (app.automatic) Text(if (app.banking) "Banking app: skips the shield" else "Automatically protected", style = MaterialTheme.typography.bodySmall)
         }
-        Switch(checked = app.protectedByUser || app.automatic, onCheckedChange = { onToggle(app.pkg) }, enabled = !app.automatic)
+        ApexSwitch(checked = app.protectedByUser || app.automatic, onCheckedChange = { onToggle(app.pkg) }, enabled = !app.automatic)
     }
 }
 
@@ -453,7 +455,7 @@ private fun SettingRow(title: String, sub: String, on: Boolean, onChange: (Boole
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(sub, style = MaterialTheme.typography.bodySmall)
             }
-            Switch(checked = on, onCheckedChange = onChange)
+            ApexSwitch(checked = on, onCheckedChange = onChange)
         }
     }
 }

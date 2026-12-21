@@ -16,6 +16,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Switch
+import com.fitzy.apexcleaner.ui.theme.ApexSwitch
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -115,7 +116,7 @@ fun SleepyAppsCard(helper: HelperState) {
                         Text("Sleep automatically every week", style = MaterialTheme.typography.titleSmall)
                         Text("Only while charging and idle. Same safety rules.", style = MaterialTheme.typography.bodySmall)
                     }
-                    Switch(checked = auto, onCheckedChange = { auto = it; AppSettings.setAutoSleep(ctx, it); com.fitzy.apexcleaner.core.PowerPolicy.setAutoSleep(ctx, it) })
+                    ApexSwitch(checked = auto, onCheckedChange = { auto = it; AppSettings.setAutoSleep(ctx, it); com.fitzy.apexcleaner.core.PowerPolicy.setAutoSleep(ctx, it) })
                 }
                 val list = apps
                 if (list == null) Text("Checking…")

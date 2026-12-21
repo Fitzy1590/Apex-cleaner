@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
+import com.fitzy.apexcleaner.ui.theme.ApexSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -70,7 +71,7 @@ private fun QuietHoursCard() {
                         Text("${QuietRule.fmt(r.startMin)} to ${QuietRule.fmt(r.endMin)}" + if (r.social) ", social media" else "", style = MaterialTheme.typography.bodySmall)
                     }
                     TextButton(onClick = { gated { editing = i to r } }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Edit") }
-                    Switch(checked = r.enabled, onCheckedChange = { on -> gated { commit(rules.toMutableList().also { it[i] = r.copy(enabled = on) }) } })
+                    ApexSwitch(checked = r.enabled, onCheckedChange = { on -> gated { commit(rules.toMutableList().also { it[i] = r.copy(enabled = on) }) } })
                 }
             }
             OutlinedButton(onClick = { gated { editing = -1 to QuietRule("Night", true, emptyList(), 22 * 60, 6 * 60, true) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Add a quiet-hours rule") }
@@ -138,7 +139,7 @@ private fun RuleDialog(start: QuietRule, canDelete: Boolean, onSave: (QuietRule)
                 OutlinedTextField(value = r.name, onValueChange = { r = r.copy(name = it.take(30)) }, label = { Text("Name") }, singleLine = true)
                 Stepper("From", r.startMin) { r = r.copy(startMin = it) }
                 Stepper("Until", r.endMin) { r = r.copy(endMin = it) }
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("Block social media", Modifier.weight(1f)); Switch(checked = r.social, onCheckedChange = { r = r.copy(social = it) }) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("Block social media", Modifier.weight(1f)); ApexSwitch(checked = r.social, onCheckedChange = { r = r.copy(social = it) }) }
                 OutlinedTextField(value = custom, onValueChange = { custom = it }, label = { Text("Other websites, separated by commas") })
             }
         },
@@ -202,7 +203,7 @@ private fun LiveTrafficCard() {
                     Text("Live Traffic", style = MaterialTheme.typography.titleMedium)
                     Text("Records which apps connect to which names and how much they send, only while this is on. Needs the shield on. Connection sizes show for apps inside the speed limiter; other apps show their lookups only. Keeps the last 500 entries on this phone and sends nothing anywhere.", style = MaterialTheme.typography.bodySmall)
                 }
-                Switch(checked = rec, onCheckedChange = { rec = it; TrafficLog.recording = it })
+                ApexSwitch(checked = rec, onCheckedChange = { rec = it; TrafficLog.recording = it })
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { open = true }, modifier = Modifier.weight(1f).heightIn(min = 44.dp)) { Text("Open list (${flows.size})") }
@@ -253,7 +254,7 @@ private fun HttpsCleanerCard() {
                     Text("Web page cleaner (browsers)", style = MaterialTheme.typography.titleMedium)
                     Text("Removes empty ad boxes and ad containers from web pages in Chrome-family browsers and Samsung Internet. Works by opening those pages on this phone with a private certificate that only this phone holds. It never touches banking, payment, sign-in, government or video-licence sites, your Allow list, Firefox, or other apps. Needs Android 10+, the shield on, and Streaming priority on. Off by default.", style = MaterialTheme.typography.bodySmall)
                 }
-                Switch(checked = on && installed, enabled = installed && sdkOk, onCheckedChange = { on = it; com.fitzy.apexcleaner.core.AppSettings.setHttpsCleaner(ctx, it) })
+                ApexSwitch(checked = on && installed, enabled = installed && sdkOk, onCheckedChange = { on = it; com.fitzy.apexcleaner.core.AppSettings.setHttpsCleaner(ctx, it) })
             }
             if (!sdkOk) Text("This phone is older than Android 10, so the cleaner is not available.", style = MaterialTheme.typography.bodySmall)
             else {
@@ -270,7 +271,7 @@ private fun HttpsCleanerCard() {
                         Text("Paywall reader (news sites)", style = MaterialTheme.typography.titleMedium)
                         Text("On a list of news sites, your browser says it is Googlebot arriving from Google, paywall pop-ups are hidden and scrolling comes back, Piano and Tinypass names are blocked, and an Archived copy button appears for hard paywalls. Only sites that show search engines the full article respond; some sites forbid this in their terms and may block your visit. Needs the web page cleaner switched on. Off by default.", style = MaterialTheme.typography.bodySmall)
                     }
-                    Switch(checked = paywall && on && installed, enabled = on && installed, onCheckedChange = { paywall = it; com.fitzy.apexcleaner.core.AppSettings.setPaywallReader(ctx, it); com.fitzy.apexcleaner.net.ShieldRules.apply(ctx, com.fitzy.apexcleaner.net.ShieldRules.live) })
+                    ApexSwitch(checked = paywall && on && installed, enabled = on && installed, onCheckedChange = { paywall = it; com.fitzy.apexcleaner.core.AppSettings.setPaywallReader(ctx, it); com.fitzy.apexcleaner.net.ShieldRules.apply(ctx, com.fitzy.apexcleaner.net.ShieldRules.live) })
                 }
                 Text("Limits: pages already loaded keep their ads until reloaded; sites that refuse our certificate show an error until you tap Allow on them in Network Logs.", style = MaterialTheme.typography.bodySmall)
             }

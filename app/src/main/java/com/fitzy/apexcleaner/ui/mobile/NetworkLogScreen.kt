@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
+import com.fitzy.apexcleaner.ui.theme.ApexSwitch
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -65,7 +66,7 @@ fun NetworkLogScreen(state: UiState, onRule: (String, Rule?) -> Unit, onClear: (
             FilterChip(!byApp, { byApp = false }, { Text("All websites") }, modifier = Modifier.heightIn(min = 44.dp))
         }
         if (!byApp) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Switch(checked = blockedOnly, onCheckedChange = { blockedOnly = it })
+            ApexSwitch(checked = blockedOnly, onCheckedChange = { blockedOnly = it })
             Text("Show blocked only")
         }
         val names by com.fitzy.apexcleaner.net.ShieldStats.listNames.collectAsState()

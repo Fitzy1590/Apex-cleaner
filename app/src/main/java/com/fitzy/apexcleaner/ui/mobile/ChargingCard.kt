@@ -14,6 +14,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
+import com.fitzy.apexcleaner.ui.theme.ApexSwitch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -89,7 +90,7 @@ fun ChargingCard(c: ChargeUi, onLimit: (Int) -> Unit, onFast: (Boolean) -> Unit)
             )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Fast-charge care when plugged in", Modifier.weight(1f))
-                Switch(checked = c.fastEnabled, onCheckedChange = onFast)
+                ApexSwitch(checked = c.fastEnabled, onCheckedChange = onFast)
             }
             Text(
                 "While on, Apex Cleaner pauses only its own background work. Alarms, widgets, music and your protected apps are never touched.",

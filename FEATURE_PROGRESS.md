@@ -456,8 +456,11 @@ Build: see PR 29 check (GitHub `build` passed on the previous commit; offline bu
 - [x] `LogViewNeedTest` added
 - [ ] Not built or run here (no Android SDK): needs `./gradlew check` in CI
 
-## Location spoof (SoftEther / VPN Gate): Phase 1 blueprint (2026-12-21), WAITING FOR VOTE
+## Location spoof (SoftEther / VPN Gate): (2026-12-21): VOTED 1, 1, 1
 - [x] Audit: one VPN per app, userspace relay exists, banking list 289 names, no Room/Ktor/native code yet
 - [x] `ARCHITECTURE.md`, `SPEC.md` section, `.claude/rules/vpn-softether.md`, `.claude/rules/ui-shield.md`, vote page `docs/apex-softether-spoof-vote.html`
-- [ ] Phase 2 build (starts only when Luke says PROCEED): feed + parser + tests, policy + tests, upstream tunnel, Shield card, country sheet, TV twin
+- [x] Step 1 (this PR): `net/spoof/` feed + CSV parser + 15-min file cache, profile decoder, `SpoofPolicy` (bank/protected/blocked/IPv6 rules), `SpoofTest`
+- [x] Step 1 UI: Shield tab spoof card + country sheet (flag, ping, bar, search, refresh); green/grey `ApexSwitch` on every phone toggle
+- [ ] Step 2: upstream tunnel (OpenVPN client) wired into `ApexVpnService`; until then the switch tells the user connecting is coming (`SpoofState.engineReady = false`)
+- [ ] Step 3: TV twin, diagnostics export
 - [ ] Not built or run; not device-tested
