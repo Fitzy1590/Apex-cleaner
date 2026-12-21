@@ -102,7 +102,7 @@ fun MobileDashboard(
         var tab by rememberSaveable { mutableStateOf(0) }
         Scaffold(bottomBar = {
             // No animation on purpose: tabs switch instantly.
-            NavigationBar {
+            NavigationBar(containerColor = Color(0xFF0F131C), tonalElevation = 0.dp) {
                 listOf("Home", "Shield", "Storage", "Apps", "Settings").forEachIndexed { i, label ->
                     NavigationBarItem(
                         selected = tab == i, onClick = { tab = i },
@@ -117,7 +117,7 @@ fun MobileDashboard(
                 Modifier.fillMaxSize().padding(pad).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item { Text("Apex Cleaner", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 16.dp)) }
+                item { Column(Modifier.padding(top = 16.dp, bottom = 4.dp)) { Text("APEX CLEANER", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8D97AB)); Text("Home", style = MaterialTheme.typography.headlineMedium) } }
                 state.update?.let { u ->
                     item {
                         val appCtx = LocalContext.current
