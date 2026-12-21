@@ -4,6 +4,9 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Native OpenVPN 3 engine: only when CI installed its deps (APEX_ENGINE_DEPS). Other builds are unchanged.
+val engineDeps: String? = System.getenv("APEX_ENGINE_DEPS")
+
 android {
     namespace = "com.fitzy.apexcleaner"
     compileSdk = 35
@@ -25,6 +28,16 @@ android {
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+        }
+    }
+
+    if (engineDeps != null) {
+        defaultConfig { ndk { abiFilters += "arm64-v8a" } }
+        externalNativeBuild {
+            cmake {
+                path = file("../third_party/openvpn3/CMakeLists.txt")
+                arguments += listOf("-DCMAKE_PREFIX_PATH=$engineDeps/arm64-android", "-DVCPKG_INSTALLED_DIR=$engineDeps", "-DANDROID_STL=c++_static")
+            }
         }
     }
 

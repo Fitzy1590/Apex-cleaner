@@ -14,7 +14,24 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r27c
+      - uses: lukka/run-vcpkg@v11
+        with:
+          vcpkgDirectory: ${{ runner.temp }}/vcpkg
+          vcpkgGitCommitId: 69a1a33b4ba2b21e392c17e215ff637290778a97
+      - name: Install engine deps (arm64-v8a)
+        run: |
+          ${{ runner.temp }}/vcpkg/vcpkg install --triplet arm64-android \
+            --x-install-root=${{ runner.temp }}/deps asio fmt jsoncpp lz4 openssl xxhash
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
       - name: Check and build
+        env:
+          APEX_ENGINE_DEPS: ${{ runner.temp }}/deps
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
         run: |
           export APEX_VERSION_CODE=$(git rev-list --count HEAD)
           ./gradlew check assembleDebug
