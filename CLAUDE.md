@@ -15,7 +15,7 @@ Android system optimizer: safe storage cleaner, quiet background tuner, no-kill 
 - Build all backlog items without asking for confirmation. Stop only when done or ~80% context (then tell owner to run `/clear`).
 - Verification is automatic: `./gradlew check` (hook in `.claude/settings.json`). Fix failures yourself.
 - Delegate wide searches/audits to subagents. Don't re-scaffold; extend existing code.
-- Path-scoped rules in `.claude/rules/`: android-ui, tv-ui, optimizer-engine, shizuku-cleaner, vpn-engine, vpn-sinkhole, work-manager, charging-engine, mitm-cosmetic, paywall-engine.
+- Path-scoped rules in `.claude/rules/`: android-ui, tv-ui, optimizer-engine, shizuku-cleaner, vpn-engine, vpn-sinkhole, work-manager, charging-engine, mitm-cosmetic, paywall-engine, vpn-softether (planned), ui-shield.
 - Blueprint: `SPEC.md` (architecture). Checklist: `FEATURE_PROGRESS.md`.
 
 ## Commands

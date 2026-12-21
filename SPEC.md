@@ -168,3 +168,9 @@ Q1: [x] 1 Option A: 853 + HaGeZi bypass + EasyList + scriptlet helper (recommend
 Q2: [x] 1 skip app HTTPS (recommended) / [ ] 2 rooted-only experimental switch
 Q3: [x] 1 keep current engine (recommended) / [ ] 2 Rust engine
 Q4: [x] 1 keep app id (recommended) / [ ] 2 rename (uninstall, lose settings)
+
+## Location spoof brief (2026-12-21): WAITING FOR VOTE (Phase 1 blueprint only)
+Plan: a 1-tap "Location Spoof" card on the Shield tab. Live country list from VPN Gate, one relay per country, one tap to connect. Ad/tracker DNS sinkhole stays first; banking, push, clock, launcher, alarm, whitelist and protected apps stay outside. IPv6 blocked while on. Off by default. Full map: `ARCHITECTURE.md`. Rules: `.claude/rules/vpn-softether.md`, `.claude/rules/ui-shield.md`. Vote page: `docs/apex-softether-spoof-vote.html`.
+Q1 engine: [ ] 1 own Kotlin OpenVPN client (recommended) / [ ] 2 bundled library / [ ] 3 hand over to another VPN profile
+Q2 relay: [ ] 1 automatic best per country (recommended) / [ ] 2 pick from list
+Q3 look: [ ] 1 obsidian on spoof card + picker only (recommended) / [ ] 2 whole app

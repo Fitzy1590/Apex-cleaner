@@ -455,3 +455,9 @@ Build: see PR 29 check (GitHub `build` passed on the previous commit; offline bu
 - [x] `LogView.need`: name-based importance (needed / probably needed / unclear / not needed) with a short reason; shown under each blocked website in By app view; existing Allow/Undo is the unblock path
 - [x] `LogViewNeedTest` added
 - [ ] Not built or run here (no Android SDK): needs `./gradlew check` in CI
+
+## Location spoof (SoftEther / VPN Gate): Phase 1 blueprint (2026-12-21), WAITING FOR VOTE
+- [x] Audit: one VPN per app, userspace relay exists, banking list 289 names, no Room/Ktor/native code yet
+- [x] `ARCHITECTURE.md`, `SPEC.md` section, `.claude/rules/vpn-softether.md`, `.claude/rules/ui-shield.md`, vote page `docs/apex-softether-spoof-vote.html`
+- [ ] Phase 2 build (starts only when Luke says PROCEED): feed + parser + tests, policy + tests, upstream tunnel, Shield card, country sheet, TV twin
+- [ ] Not built or run; not device-tested
