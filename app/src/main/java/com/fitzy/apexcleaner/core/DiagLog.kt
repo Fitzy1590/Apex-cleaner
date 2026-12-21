@@ -49,6 +49,9 @@ object DiagLog {
             appendLine("Last Stop apps: tried ${PerfTools.lastStopTried}, stopped ${PerfTools.lastStopDone}, first refusal: ${sanitize(PerfTools.lastStopWhy)}")
             appendLine("Last Sleepy apps: ${sanitize(PerfTools.lastSleepReport)}")
             appendLine("Logging switch: ${if (enabled(c)) "on" else "off"}")
+            // Location Spoof steps are always kept (memory only, no addresses or keys), whatever the logging switch says.
+            appendLine("---- location spoof ----")
+            appendLine(com.fitzy.apexcleaner.net.spoof.SpoofDiag.export("spoof on=${com.fitzy.apexcleaner.net.spoof.SpoofState.wanted.value}").trimEnd())
             appendLine("---- log ----")
             append(file(c).takeIf { it.exists() }?.readText() ?: "(empty: switch logging on, repeat the problem, then export)\n")
         }
