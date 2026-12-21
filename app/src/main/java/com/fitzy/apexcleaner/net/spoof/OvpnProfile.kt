@@ -7,7 +7,7 @@ data class OvpnProfile(
     val host: String, val port: Int, val tcp: Boolean, val cipher: String, val auth: String, val lzo: Boolean, val hasCa: Boolean, val problem: String?,
 ) {
     companion object {
-        fun decode(b64: String): String? = runCatching { String(Base64.getMimeDecoder().decode(b64.trim()), Charsets.UTF_8) }.getOrNull()
+        fun decode(b64: String): String? = runCatching { String(Base64.getDecoder().decode(b64.filterNot { it.isWhitespace() }), Charsets.UTF_8) }.getOrNull()
 
         fun parse(text: String): OvpnProfile {
             var host = ""; var port = 1194; var tcp = false; var cipher = "BF-CBC"; var auth = "SHA1"; var lzo = false
