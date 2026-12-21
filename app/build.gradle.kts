@@ -32,12 +32,14 @@ android {
     }
 
     if (engineDeps != null) {
-        defaultConfig { ndk { abiFilters += "arm64-v8a" } }
-        externalNativeBuild {
-            cmake {
-                path = file("../third_party/openvpn3/CMakeLists.txt")
-                arguments += listOf("-DCMAKE_PREFIX_PATH=$engineDeps/arm64-android", "-DVCPKG_INSTALLED_DIR=$engineDeps", "-DANDROID_STL=c++_static")
+        defaultConfig {
+            ndk { abiFilters += "arm64-v8a" }
+            externalNativeBuild {
+                cmake { arguments += listOf("-DCMAKE_PREFIX_PATH=$engineDeps/arm64-android", "-DVCPKG_INSTALLED_DIR=$engineDeps", "-DANDROID_STL=c++_static") }
             }
+        }
+        externalNativeBuild {
+            cmake { path = file("../third_party/openvpn3/CMakeLists.txt") }
         }
     }
 
