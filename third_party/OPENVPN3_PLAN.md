@@ -10,3 +10,9 @@ Scope, in order (each step its own PR, reviewed by Luke, not merged by the bot):
 5. Tests: JVM unit tests for glue parsing; native build must pass in CI. Device test by Luke.
 
 Known limits: cannot compile or run here; no NDK in the sandbox; relay behaviour unverified until a real phone test. Diagnostics export (Copy diagnostics) stays.
+
+## Step 2 status (2026-12-21): pin and dependency check
+- Pinned upstream commit: `736792f13868fe0a387c98f531a965e16ff4f173` (OpenVPN/openvpn3, version-string 3.12). Not vendored yet.
+- Correction: upstream 3.12 core deps are `asio`, `fmt`, `jsoncpp`, `lz4`, `openssl`, `xxhash` (see its `vcpkg.json`). This plan's earlier mention of mbedTLS and lzo was wrong. Upstream uses OpenSSL, which must be cross-built for Android NDK in CI.
+- Entry point for glue: `client/ovpncli.hpp` (`OpenVPNClient`, `Config`, `connect()`, `stop()`, tun-builder callbacks).
+- Not yet done: vendoring, NDK/CMake build, JNI glue. Each is a separate CI round. No device test yet.
