@@ -1,5 +1,7 @@
 package com.fitzy.apexcleaner.ui.mobile
 
+import com.fitzy.apexcleaner.ui.theme.ApexCard
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,7 +36,7 @@ import com.fitzy.apexcleaner.ui.theme.Warn
 @Composable
 fun ChargingCard(c: ChargeUi, onLimit: (Int) -> Unit, onFast: (Boolean) -> Unit) {
     val scaleMax = if ((c.watts ?: 0f) > 30f) 65f else 30f
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Charging", style = MaterialTheme.typography.titleMedium)

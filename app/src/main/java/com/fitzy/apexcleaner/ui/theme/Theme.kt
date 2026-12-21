@@ -1,6 +1,8 @@
 package com.fitzy.apexcleaner.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -11,6 +13,8 @@ import com.fitzy.apexcleaner.R
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
@@ -52,4 +56,15 @@ private val ApexShapes = Shapes(small = RoundedCornerShape(10.dp), medium = Roun
 fun ApexTheme(content: @Composable () -> Unit) {
     // Obsidian everywhere (Luke, 2026-12-21): ignore the system light setting.
     MaterialTheme(colorScheme = Dark, typography = ApexType, shapes = ApexShapes, content = content)
+}
+
+/** Obsidian card: panel fill with a hairline border, one shape family. Used by every screen card. */
+@Composable
+fun ApexCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF0F131C)),
+        border = BorderStroke(1.dp, Color(0xFF2A3242)),
+        content = content,
+    )
 }

@@ -1,5 +1,7 @@
 package com.fitzy.apexcleaner.ui.mobile
 
+import com.fitzy.apexcleaner.ui.theme.ApexCard
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -81,7 +83,7 @@ fun DuplicatesCard(filesAccess: Boolean, onGrantFiles: () -> Unit) {
             groups = withContext(Dispatchers.IO) { Duplicates.find(root) }; picked = emptySet(); working = false
         }
     }, onNo = { confirm = false })
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Duplicate photos and videos", style = MaterialTheme.typography.titleMedium)
             Text("Exact copies only, in your phone's own storage. The newest copy of each is always kept. Nothing is deleted until you confirm.", style = MaterialTheme.typography.bodySmall)
@@ -123,7 +125,7 @@ fun SweepCard(title: String, intro: String, kinds: List<SweepKind>, filesAccess:
             groups = withContext(Dispatchers.IO) { MediaSweep.scan(root, kinds, System.currentTimeMillis()) }; picked = emptySet(); working = false
         }
     }, onNo = { confirm = false })
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(intro, style = MaterialTheme.typography.bodySmall)

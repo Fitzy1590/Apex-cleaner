@@ -1,5 +1,7 @@
 package com.fitzy.apexcleaner.ui.mobile
 
+import com.fitzy.apexcleaner.ui.theme.ApexCard
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,7 +62,7 @@ private fun QuietHoursCard() {
     fun commit(r: List<QuietRule>) { rules = r; QuietHours.save(ctx, r) }
     fun gated(action: () -> Unit) { if (System.currentTimeMillis() < unlockedUntil) action() else pending = action }
 
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Quiet hours", style = MaterialTheme.typography.titleMedium)
             Text("Blocks chosen websites between set times, for example social media from 10 PM to 6 AM. Changes need your 4-digit PIN. Banking, clock, alarm and push names can never be blocked. Apps already connected may keep working until they reconnect.", style = MaterialTheme.typography.bodySmall)
@@ -159,7 +161,7 @@ private fun RouterScriptCard() {
     var ip by remember { mutableStateOf("192.168.1.1") }
     var copied by remember { mutableStateOf(false) }
     val script = RouterScripts.generate(kind, ip)
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Router script maker", style = MaterialTheme.typography.titleMedium)
             Text("Makes TVs and Chromecasts that use their own DNS (like 8.8.8.8) go through your ad-blocking DNS, and refuses private DNS (port 853). Pick your router, type the address of the DNS server (usually the router), copy the text and paste it into the router. Not tested on real routers yet.", style = MaterialTheme.typography.bodySmall)
@@ -196,7 +198,7 @@ private fun LiveTrafficCard() {
     var open by remember { mutableStateOf(false) }
     val flows by TrafficLog.flows.collectAsState()
     val stamp = { java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date()) }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -247,7 +249,7 @@ private fun HttpsCleanerCard() {
     var on by remember { mutableStateOf(com.fitzy.apexcleaner.core.AppSettings.httpsCleaner(ctx)) }
     var paywall by remember { mutableStateOf(com.fitzy.apexcleaner.core.AppSettings.paywallReader(ctx)) }
     var msg by remember { mutableStateOf("") }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

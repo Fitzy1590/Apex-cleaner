@@ -1,5 +1,7 @@
 package com.fitzy.apexcleaner.ui.mobile
 
+import com.fitzy.apexcleaner.ui.theme.ApexCard
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,7 +45,7 @@ fun ModesCard() {
     var active by remember { mutableStateOf(PeakTools.activeMode(ctx)) }
     var note by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Modes", style = MaterialTheme.typography.titleMedium)
             Text("One tap picks the right mix of your existing settings. Nothing is closed. Off puts your earlier settings back.", style = MaterialTheme.typography.bodySmall)
@@ -79,7 +81,7 @@ fun GentleMemoryCard(helper: HelperState) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Gentle memory release", style = MaterialTheme.typography.titleMedium)
             Text("Asks the apps holding the most memory to hand back what they do not need, using Android's own request. Nothing is closed. Android may refuse on some phones: the result says how many accepted and what free memory did.", style = MaterialTheme.typography.bodySmall)
@@ -113,7 +115,7 @@ fun DrainCard(helper: HelperState) {
         Unit
     }
     LaunchedEffect(usage) { if (usage) check() }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Battery drain detective", style = MaterialTheme.typography.titleMedium)
             Text("Apps that keep waking the phone or working while you are away. Sleep it lowers Android's activity level; Restrict it stops background running. Both are undone from this tab, and protected apps never appear.", style = MaterialTheme.typography.bodySmall)
@@ -157,7 +159,7 @@ private fun DrainRow(a: DrainApp, helper: HelperState, done: (String) -> Unit) {
 fun ProofCard() {
     val ctx = LocalContext.current
     val p = PeakTools.lastProof(ctx)
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Before and after", style = MaterialTheme.typography.titleMedium)
             if (p == null) Text("Run Gentle memory release or Stop apps and the real change shows here.", style = MaterialTheme.typography.bodySmall)
@@ -176,7 +178,7 @@ fun FootprintCard() {
     val ctx = LocalContext.current
     var f by remember { mutableStateOf<Footprint?>(null) }
     LaunchedEffect(Unit) { f = withContext(Dispatchers.IO) { PeakTools.footprint(ctx) } }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Apex's own footprint", style = MaterialTheme.typography.titleMedium)
             val x = f

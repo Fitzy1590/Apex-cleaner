@@ -1,5 +1,7 @@
 package com.fitzy.apexcleaner.ui.mobile
 
+import com.fitzy.apexcleaner.ui.theme.ApexCard
+
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -120,7 +122,7 @@ fun MobileDashboard(
                     item {
                         val appCtx = LocalContext.current
                         val working = state.updateStatus?.let { it.startsWith("Downloading") || it.startsWith("Opening") } == true
-                        Card(Modifier.fillMaxWidth()) {
+                        ApexCard(Modifier.fillMaxWidth()) {
                             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(state.updateStatus ?: "A new version of Apex Cleaner is ready (${u.tag}).", Modifier.weight(1f))
                                 Button(onClick = { com.fitzy.apexcleaner.core.UpdateInstaller.start(appCtx, u) }, enabled = !working, modifier = Modifier.heightIn(min = 44.dp)) { Text("Update") }
@@ -130,7 +132,7 @@ fun MobileDashboard(
                 }
                 state.message?.let { m ->
                     item {
-                        Card(Modifier.fillMaxWidth()) {
+                        ApexCard(Modifier.fillMaxWidth()) {
                             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(m, Modifier.weight(1f))
                                 OutlinedButton(onClick = onDismiss) { Text("OK") }
@@ -163,7 +165,7 @@ fun MobileDashboard(
                         while (true) { nowMs = System.currentTimeMillis(); kotlinx.coroutines.delay(5_000) }
                     }
                     val shieldPaused = state.shieldOn && nowMs < state.shieldPausedUntil
-                    Card(Modifier.fillMaxWidth()) {
+                    ApexCard(Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text("Ad & tracker shield", style = MaterialTheme.typography.titleMedium)
@@ -184,7 +186,7 @@ fun MobileDashboard(
                 }
                 item { SpoofCard() }
                 item {
-                    Card(Modifier.fillMaxWidth()) {
+                    ApexCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Network Logs", style = MaterialTheme.typography.titleMedium)
                             Text(if (state.history.isEmpty()) "Websites your apps look up will appear here so you can allow or block them." else "${state.history.size} websites seen. Open the log to allow or block any of them.", style = MaterialTheme.typography.bodySmall)
@@ -216,7 +218,7 @@ fun MobileDashboard(
                 item { ForgottenAppsCard() }
                 if (!state.filesAccess) {
                     item {
-                        Card(Modifier.fillMaxWidth()) {
+                        ApexCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("Why does it say 0 B?", style = MaterialTheme.typography.titleMedium)
                                 Text("Without file access, Apex Cleaner can only check its own tiny cache. Turn on deep clean to find leftover installers, thumbnails, logs and empty folders. Your photos, documents, logins and settings are never touched.")
@@ -226,7 +228,7 @@ fun MobileDashboard(
                     }
                 }
                 item {
-                    Card(Modifier.fillMaxWidth()) {
+                    ApexCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Deeper clean (optional)", style = MaterialTheme.typography.titleMedium)
                             Text(helperExplain(state.helper))
@@ -237,7 +239,7 @@ fun MobileDashboard(
                 if (state.breakdown.isNotEmpty()) {
                     item { Text("Biggest cache users", style = MaterialTheme.typography.titleMedium) }
                     items(state.breakdown, key = { it.pkg }) { a ->
-                        Card(Modifier.fillMaxWidth()) {
+                        ApexCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(a.label, style = MaterialTheme.typography.titleSmall); Text(formatBytes(a.total))
@@ -335,7 +337,7 @@ fun MobileDashboard(
                     }
                     item { SectionLabel("Battery and about") }
                     item {
-                        Card(Modifier.fillMaxWidth()) {
+                        ApexCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text("Heat warning at ${"%.0f".format(state.hotC)}°C", style = MaterialTheme.typography.titleMedium)
                                 Text("You get an alert while charging when the battery gets this hot.", style = MaterialTheme.typography.bodySmall)
@@ -345,7 +347,7 @@ fun MobileDashboard(
                     }
                     item { FootprintCard() }
                     item {
-                        Card(Modifier.fillMaxWidth()) {
+                        ApexCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("Version ${state.version}", style = MaterialTheme.typography.titleMedium)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -359,7 +361,7 @@ fun MobileDashboard(
                     item {
                         val c = LocalContext.current
                         var diag by remember { mutableStateOf(com.fitzy.apexcleaner.core.DiagLog.enabled(c)) }
-                        Card(Modifier.fillMaxWidth()) {
+                        ApexCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
@@ -449,7 +451,7 @@ private fun SectionLabel(text: String) {
 
 @Composable
 private fun SettingRow(title: String, sub: String, on: Boolean, onChange: (Boolean) -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)

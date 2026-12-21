@@ -1,5 +1,7 @@
 package com.fitzy.apexcleaner.ui.mobile
 
+import com.fitzy.apexcleaner.ui.theme.ApexCard
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -59,7 +61,7 @@ import kotlinx.coroutines.withContext
 fun StorageGuardCard(freePct: Int, freeBytes: Long, busy: Boolean, onClean: () -> Unit) {
     val level = PerfRules.storageLevel(freePct)
     val tint = when (level) { StorageLevel.Good -> Accent; StorageLevel.Low -> Warn; StorageLevel.Critical -> Bad }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Storage health", style = MaterialTheme.typography.titleMedium)
             Text("$freePct% free (${formatBytes(freeBytes)})", style = MaterialTheme.typography.headlineSmall, color = tint)
@@ -97,7 +99,7 @@ fun SleepyAppsCard(helper: HelperState) {
             PerfRules.sleepy(PerfTools.installedApps(ctx, false), PerfTools.protectedSet(ctx), System.currentTimeMillis())
         }
     }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Sleepy apps", style = MaterialTheme.typography.titleMedium)
             Text("Apps you have not opened in 30+ days are set to Android's \"rarely used\" level, so they stop waking the phone. Nothing is closed. Alarm, clock and timer apps, widgets, media, banking and your protected apps are always skipped. Some alerts from those apps may arrive later.", style = MaterialTheme.typography.bodySmall)
@@ -159,7 +161,7 @@ fun DebloatCard(helper: HelperState) {
     var offCount by remember { mutableIntStateOf(DebloatTools.turnedOff(ctx).size) }
     fun rescan() = scope.launch(Dispatchers.Main) { items = withContext(Dispatchers.IO) { DebloatTools.scan(ctx) } }
 
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Debloater", style = MaterialTheme.typography.titleMedium)
             Text("Scans the apps that came with your phone. Only a short list of known extras (for example Facebook and Netflix preinstalls) can be turned off. Turning off hides the app; nothing is uninstalled and \"Turn back on\" undoes it. Calls, messages, keyboard, launcher, clock, alarms, push and anything protected are never offered.", style = MaterialTheme.typography.bodySmall)
@@ -222,7 +224,7 @@ fun StopAppsCard(helper: HelperState) {
     var ask by remember { mutableStateOf("") }
     LaunchedEffect(helper) { apps = withContext(Dispatchers.IO) { PerfTools.stoppable(ctx) } }
     val list = apps.orEmpty()
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Stop apps", style = MaterialTheme.typography.titleMedium)
             Text("Stops every app you installed that is running in the background, using Android's own Force stop. Apps in your Protected apps list below are never touched, and neither are alarm, clock and timer apps, keyboards, launchers, widgets, media, banking and the helper. Stopped apps start again when you open them.", style = MaterialTheme.typography.bodySmall)
@@ -273,7 +275,7 @@ fun SmoothnessCard() {
     val scope = rememberCoroutineScope()
     var level by remember { mutableStateOf(AppSettings.smoothLevel(ctx)) }
     var note by remember { mutableStateOf("") }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Smoothness", style = MaterialTheme.typography.titleMedium)
             Text("Changes how long slides and fades take, so apps feel quicker. Needs the helper app running. Your old speeds are saved and restored with Normal. Clocks and alarms are not touched.", style = MaterialTheme.typography.bodySmall)
@@ -302,7 +304,7 @@ fun HungryAppsCard() {
     val usage = PerfTools.usageGranted(ctx)
     var list by remember { mutableStateOf<List<HungryApp>?>(null) }
     LaunchedEffect(usage) { if (usage) list = withContext(Dispatchers.IO) { PerfTools.hungry(ctx) } }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Hungry apps, last 7 days", style = MaterialTheme.typography.titleMedium)
             Text("Apps that used data or started background services while you were not using them. Apex never limits anything here: tap Settings to decide in Android.", style = MaterialTheme.typography.bodySmall)
@@ -336,7 +338,7 @@ fun ForgottenAppsCard() {
             PerfRules.forgotten(PerfTools.installedApps(ctx, true), PerfTools.protectedSet(ctx), System.currentTimeMillis())
         }
     }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Apps you forgot", style = MaterialTheme.typography.titleMedium)
             Text("Not opened in 60+ days, biggest first. Nothing is removed until you confirm it in Android.", style = MaterialTheme.typography.bodySmall)
@@ -389,7 +391,7 @@ fun LargestFilesCard(filesAccess: Boolean, onGrantFiles: () -> Unit) {
         },
         dismissButton = { OutlinedButton(onClick = { confirm = false }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Keep them") } },
     )
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Largest files", style = MaterialTheme.typography.titleMedium)
             Text("Finds the biggest files in your phone's own storage (not the SD card), over 20 MB. You choose what goes. Nothing is deleted until you confirm. App settings, logins, chat backups and other apps' private folders are never listed.", style = MaterialTheme.typography.bodySmall)
@@ -433,7 +435,7 @@ fun MemoryHogsCard(helper: HelperState) {
     var hogs by remember { mutableStateOf<List<com.fitzy.apexcleaner.core.HogApp>?>(null) }
     var working by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Memory hogs right now", style = MaterialTheme.typography.titleMedium)
             Text("The apps holding the most memory at this moment. Apex never closes anything: tap Open to decide in Android's own app page.", style = MaterialTheme.typography.bodySmall)
