@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
 import com.fitzy.apexcleaner.core.ProtectedApps
+import com.fitzy.apexcleaner.net.spoof.SpoofDiag
 import com.fitzy.apexcleaner.core.WhitelistStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.FileInputStream
@@ -215,12 +216,14 @@ class ApexVpnService : VpnService() {
     private fun startSpoof() {
         val st = com.fitzy.apexcleaner.net.spoof.SpoofState
         st.connected.value = false; st.message.value = "Connecting…"
+        SpoofDiag.add("spoof on, starting")
         Thread({
             val code = com.fitzy.apexcleaner.core.AppSettings.spoofCountry(this)
-            val c = runCatching { com.fitzy.apexcleaner.net.spoof.VpnGateFeed.load(this) }.getOrDefault(emptyList()).firstOrNull { it.code == code }
+            val c = runCatching { com.fitzy.apexcleaner.net.spoof.VpnGateFeed.load(this) }.onFailure { SpoofDiag.add("list load error") }.getOrDefault(emptyList()).firstOrNull { it.code == code }
             if (c == null) { st.message.value = "No relay list for that country. Open the country list and pick again. Using your normal connection."; return@Thread }
             var err = "No relay answered"
-            for (s in c.candidates.ifEmpty { listOf(c.best) }) {
+            SpoofDiag.add("country ${c.code}: ${c.relays} relays")
+            for (s in c.candidates.ifEmpty { listOf(c.best) }.take(4)) {
                 if (!running) return@Thread
                 try {
                     val cl = com.fitzy.apexcleaner.net.spoof.SpoofEngine.open(s, { protect(it) }, { protect(it) })
@@ -234,7 +237,9 @@ class ApexVpnService : VpnService() {
                     spoof = cl; st.connected.value = true; st.message.value = null
                     return@Thread
                 } catch (e: com.fitzy.apexcleaner.net.spoof.OvpnException) { err = e.message ?: err }
+                catch (e: Exception) { SpoofDiag.add("unexpected: ${e.javaClass.simpleName}"); err = "Relay did not answer in time" }
             }
+            SpoofDiag.add("all relays failed")
             st.message.value = "$err. Using your normal connection."
         }, "apex-spoof").start()
     }

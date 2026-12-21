@@ -60,7 +60,8 @@ private val Amber = Color(0xFFF59E0B)
 private val Orange = Color(0xFFF97316)
 
 private fun pingColor(ms: Int) = when { ms < 0 -> Muted; ms <= 80 -> Green; ms <= 160 -> Amber; else -> Orange }
-private fun pingText(ms: Int) = if (ms < 0) "no ping" else "$ms ms"
+/** The list's own figure, measured by the volunteer site, not by this phone. */
+private fun pingText(ms: Int) = if (ms < 0) "no figure" else "list $ms ms"
 
 /** Re-opens the shield's tunnel so the new Location Spoof choice takes effect (the phone's VPN permission is already granted). */
 private fun restartShield(ctx: android.content.Context) {
@@ -108,7 +109,7 @@ fun SpoofCard() {
                 ) {
                     Box(Modifier.width(9.dp).height(9.dp).clip(RoundedCornerShape(50)).background(if (wanted && connected) Green else Muted))
                     Text("${VpnGateFeed.flag(c.code)} ${if (wanted && connected) "Connected: " else "Chosen: "}${c.name}", color = Ink, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    Text(pingText(c.pingMs), color = pingColor(c.pingMs), fontFamily = NumberFont, fontSize = 12.sp)
+                    Text(pingText(c.pingMs), color = Muted, fontFamily = NumberFont, fontSize = 12.sp)
                 }
             }
             message?.let { Text(it, color = Amber, fontSize = 13.sp) }
@@ -116,6 +117,10 @@ fun SpoofCard() {
                 OutlinedButton(onClick = { sheet = true }, modifier = Modifier.heightIn(min = 44.dp)) { Text(if (picked == null) "Choose country" else "Change country", color = Cyan) }
                 if (wanted) OutlinedButton(onClick = { SpoofState.wanted.value = false; SpoofState.message.value = null; restartShield(ctx) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Disconnect", color = Ink) }
             }
+            OutlinedButton(onClick = {
+                val text = com.fitzy.apexcleaner.net.spoof.SpoofDiag.export("wanted=${wanted} connected=${connected} message=${message ?: "none"}")
+                shareExport(ctx, "apex-spoof-diagnostics.txt", "text/plain", text.toByteArray())
+            }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Copy diagnostics", color = Muted) }
             Text(
                 "Websites will see the country you pick instead of yours. Ads and trackers are still blocked first. Banking, payment, alarm, clock and protected apps stay on your real connection. IPv6 is blocked while on. Free relays are run by volunteers, who can see traffic that is not already encrypted. This does not change GPS.",
                 color = Muted, fontSize = 12.sp,
@@ -147,7 +152,7 @@ private fun CountrySheet(all: List<CountryOption>, loading: Boolean, onRefresh: 
                             Text("${c.code} · ${c.relays} relays", color = Cyan, fontFamily = NumberFont, fontSize = 11.sp)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text(pingText(c.pingMs), color = pingColor(c.pingMs), fontFamily = NumberFont, fontSize = 13.sp)
+                            Text(pingText(c.pingMs), color = Muted, fontFamily = NumberFont, fontSize = 12.sp)
                             Box(Modifier.width(72.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Line)) {
                                 val f = if (c.pingMs < 0) 0.05f else (1f - c.pingMs / 250f).coerceIn(0.08f, 1f)
                                 Box(Modifier.fillMaxWidth(f).height(4.dp).background(pingColor(c.pingMs)))

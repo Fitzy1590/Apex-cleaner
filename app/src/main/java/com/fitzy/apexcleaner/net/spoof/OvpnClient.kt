@@ -71,6 +71,7 @@ class OvpnClient(
         override fun close() { s.close() }
     }
 
+    private fun log(m: String) = SpoofDiag.add(m)
     private val rnd = SecureRandom()
     private val sid = ByteArray(8).also { rnd.nextBytes(it) }
     private var serverSid: ByteArray? = null
@@ -90,6 +91,7 @@ class OvpnClient(
     private var preMaster = ByteArray(0); private var cr1 = ByteArray(0); private var cr2 = ByteArray(0)
     private var dc: DataChannel? = null
     private var pingMs = 10_000L
+    private var rxCount = 0
     @Volatile private var lastSend = 0L
     @Volatile private var lastRecv = 0L
 
@@ -98,18 +100,20 @@ class OvpnClient(
         prof.problem?.let { throw OvpnException(it) }
         val deadline = System.currentTimeMillis() + timeoutMs
         try {
+            log("open ${if (prof.tcp) "tcp" else "udp"} cipher=${prof.cipher} auth=${prof.auth} lzo=${prof.lzo}")
             tx = if (prof.tcp) Tcp() else Udp()
+            log("socket up, hard reset sent")
             eng = sslContext().createSSLEngine().apply { useClientMode = true; beginHandshake() }
             sendControl(7, ByteArray(0))
             var lastRetx = System.currentTimeMillis()
             while (tunnelIp == null) {
-                if (System.currentTimeMillis() > deadline) throw OvpnException("Relay did not answer in time")
+                if (System.currentTimeMillis() > deadline) { log("timeout: rx=$rxCount acked=${unacked.size} hs=$hsDone key=$sentKey dc=${dc != null} ip=${tunnelIp != null}"); throw OvpnException("Relay did not answer in time") }
                 drive()
                 if (tunnelIp != null) break
                 tx!!.recv(400)?.let { handle(it) }
                 if (System.currentTimeMillis() - lastRetx > 2000) { unacked.values.forEach { tx!!.send(it) }; lastRetx = System.currentTimeMillis() }
             }
-        } catch (e: OvpnException) { close(); throw e } catch (e: Exception) { close(); throw OvpnException("Could not reach the relay") }
+        } catch (e: OvpnException) { log("failed: ${e.message}"); close(); throw e } catch (e: Exception) { log("failed: ${e.javaClass.simpleName}"); close(); throw OvpnException("Could not reach the relay") }
         lastRecv = System.currentTimeMillis(); lastSend = lastRecv
         alive = true
         Thread({ readLoop() }, "apex-spoof-rx").apply { isDaemon = true }.start()
@@ -149,6 +153,7 @@ class OvpnClient(
         if (pkt.size < 2) return
         val op = (pkt[0].toInt() and 0xff) shr 3
         if (op == 6) { onData(pkt); return }
+        rxCount++
         if (op !in 3..5 && op != 7 && op != 8) return
         if (pkt.size < 10) return
         var i = 9
@@ -160,7 +165,7 @@ class OvpnClient(
         if (op == 5) return
         if (pkt.size < i + 4) return
         val pid = u32(pkt, i); i += 4
-        if (serverSid == null) serverSid = pkt.copyOfRange(1, 9)
+        if (serverSid == null) { serverSid = pkt.copyOfRange(1, 9); log("server reset reply op=$op acks=$n") }
         sendAck(pid)
         if (pid >= nextRecv) pending[pid] = pkt.copyOfRange(i, pkt.size)
         while (pending.containsKey(nextRecv)) { val d = pending.remove(nextRecv)!!; nextRecv++; if (d.isNotEmpty()) tlsIn.write(d) }
@@ -229,7 +234,7 @@ class OvpnClient(
                 else -> {
                     if (!hsDone && eng.handshakeStatus == SSLEngineResult.HandshakeStatus.NOT_HANDSHAKING) hsDone = true
                     if (!hsDone) return
-                    if (!sentKey) { sendKey(); sentKey = true; continue }
+                    if (!sentKey) { log("tls up, key exchange sent"); sendKey(); sentKey = true; continue }
                     val more = unwrapSome()
                     if (!processApp() && !more) return
                 }
@@ -263,6 +268,7 @@ class OvpnClient(
             appIn.reset(); appIn.write(b, 71 + optLen, b.size - 71 - optLen)
             b = appIn.toByteArray()
         }
+        if (!sentPush) log("key reply received, requesting config")
         if (!sentPush || (tunnelIp == null && System.currentTimeMillis() - lastPushAt > 4000)) { wrapSend("PUSH_REQUEST\u0000".toByteArray()); sentPush = true; lastPushAt = System.currentTimeMillis() }
         var used = 0
         while (true) {
@@ -270,9 +276,10 @@ class OvpnClient(
             while (z < b.size && b[z] != 0.toByte()) z++
             if (z >= b.size) break
             val msg = String(b, used, z - used, Charsets.UTF_8); used = z + 1
+            log("relay message: ${msg.substringBefore(' ').take(20)}")
             when {
                 msg.startsWith("PUSH_REPLY") -> parseReply(msg)
-                msg.startsWith("AUTH_FAILED") -> throw OvpnException("Relay refused the login")
+                msg.startsWith("AUTH_FAILED") -> { log("relay refused login"); throw OvpnException("Relay refused the login") }
                 msg.startsWith("RESTART") || msg.startsWith("HALT") -> throw OvpnException("Relay ended the session")
             }
         }
@@ -286,6 +293,7 @@ class OvpnClient(
             if (w[0] == "ifconfig" && w.size >= 2) tunnelIp = runCatching { java.net.InetAddress.getByName(w[1]).address }.getOrNull()?.takeIf { it.size == 4 }
             if (w[0] == "ping" && w.size >= 2) w[1].toLongOrNull()?.let { if (it in 1..120) pingMs = it * 1000 }
         }
+        log("config received: ${if (tunnelIp == null) "no address" else "address given"}")
         if (tunnelIp == null) throw OvpnException("Relay gave no address")
     }
 

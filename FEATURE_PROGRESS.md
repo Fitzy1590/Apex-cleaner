@@ -466,3 +466,10 @@ Build: see PR 29 check (GitHub `build` passed on the previous commit; offline bu
 - [x] Obsidian panels applied to the whole dark theme
 - [ ] Step 3: TV twin, diagnostics export
 - [ ] Not built or run; not device-tested
+
+## Spoof test fixes (2026-12-21)
+- [x] Parser: config read as last column; comma-safe
+- [x] Ping shown as the list's own figure ("list N ms")
+- [x] Copy diagnostics button (sanitized step log)
+- [ ] Handshake timeout on live relays: unconfirmed; needs Luke's diagnostics export
+- [ ] Singapore missing: unconfirmed (list fetch blocked in this sandbox)

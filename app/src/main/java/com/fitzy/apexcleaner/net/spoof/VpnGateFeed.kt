@@ -22,18 +22,19 @@ object VpnGateFeed {
     /** CSV: "*vpn_servers", then "#HostName,IP,..." header, rows, then "*". Bad rows are skipped, never fatal. */
     fun parse(csv: String): List<VpnGateServer> {
         val lines = csv.lineSequence().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("*") }.toList()
-        val head = lines.firstOrNull { it.startsWith("#") } ?: return emptyList()
+        val head = lines.firstOrNull { it.startsWith("#") } ?: run { SpoofDiag.add("list has no header line (${csv.length} chars)"); return emptyList() }
         val cols = head.removePrefix("#").split(',').map { it.trim() }
         fun idx(n: String) = cols.indexOf(n)
         val iHost = idx("HostName"); val iIp = idx("IP"); val iScore = idx("Score"); val iPing = idx("Ping"); val iSpeed = idx("Speed")
         val iName = idx("CountryLong"); val iCode = idx("CountryShort"); val iSess = idx("NumVpnSessions"); val iCfg = idx("OpenVPN_ConfigData_Base64")
-        if (listOf(iHost, iIp, iScore, iPing, iSpeed, iName, iCode, iCfg).any { it < 0 }) return emptyList()
+        if (listOf(iHost, iIp, iScore, iPing, iSpeed, iName, iCode, iCfg).any { it < 0 }) { SpoofDiag.add("list header missing columns"); return emptyList() }
         return lines.filter { !it.startsWith("#") }.mapNotNull { l ->
             val f = l.split(',')
-            if (f.size < cols.size) return@mapNotNull null
-            val cfg = f[iCfg].trim()
+            // Config is the last column; Operator and Message can hold commas, so only the columns before them are read by index.
+            if (f.size < iCfg + 1) return@mapNotNull null
+            val cfg = f.last().trim()
             val code = f[iCode].trim().uppercase()
-            if (cfg.isEmpty() || code.length != 2 || f[iIp].isBlank()) return@mapNotNull null
+            if (cfg.isEmpty() || code.length != 2 || f[iIp].isBlank()) { SpoofDiag.add("list row skipped (bad fields)"); return@mapNotNull null }
             VpnGateServer(
                 f[iHost].trim(), f[iIp].trim(), f[iScore].trim().toLongOrNull() ?: 0, f[iPing].trim().toIntOrNull() ?: -1,
                 f[iSpeed].trim().toLongOrNull() ?: 0, f[iName].trim(), code, if (iSess >= 0) f[iSess].trim().toIntOrNull() ?: 0 else 0, cfg,
@@ -58,8 +59,10 @@ object VpnGateFeed {
     fun load(ctx: Context, force: Boolean = false, now: Long = System.currentTimeMillis()): List<CountryOption> {
         val f = cache(ctx)
         if (!force && f.exists() && now - f.lastModified() < TTL_MS) parse(f.readText()).let { if (it.isNotEmpty()) return countries(it) }
-        val fresh = runCatching { fetch() }.getOrNull()?.takeIf { parse(it).isNotEmpty() }
-        if (fresh != null) { runCatching { f.writeText(fresh) }; return countries(parse(fresh)) }
+        val raw = runCatching { fetch() }.onFailure { SpoofDiag.add("list fetch failed: ${it.javaClass.simpleName}") }.getOrNull()
+        SpoofDiag.add("list fetched bytes=${raw?.length ?: -1}")
+        val fresh = raw?.takeIf { parse(it).isNotEmpty() }
+        if (fresh != null) { runCatching { f.writeText(fresh) }; return countries(parse(fresh)).also { SpoofDiag.add("list parsed countries=${it.size}") } }
         return if (f.exists()) countries(parse(f.readText())) else emptyList()
     }
 
