@@ -52,8 +52,6 @@ class ApexClient : public OpenVPNClient {
         return true;
     }
     bool tun_builder_add_route(const std::string &, int, int, bool) override { return true; }
-    bool tun_builder_add_dns_server(const std::string &, bool) override { return true; }
-    bool tun_builder_add_search_domain(const std::string &) override { return true; }
     bool tun_builder_reroute_gw(bool, bool, unsigned int) override { return true; }
 };
 
