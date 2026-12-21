@@ -1,6 +1,5 @@
 package com.fitzy.apexcleaner.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -18,7 +17,7 @@ import androidx.compose.ui.unit.dp
 val Accent = Color(0xFF00C2A8)
 // TV now matches the phone (owner vote 2026-12-07): same teal focus accent and dark background.
 val TvAccent = Accent
-val TvBackground = Color(0xFF0E1417)
+val TvBackground = Color(0xFF0B0E14)
 val Warn = Color(0xFFFFB020)
 val Bad = Color(0xFFFF5A5F)
 
@@ -51,5 +50,6 @@ private val ApexShapes = Shapes(small = RoundedCornerShape(10.dp), medium = Roun
 
 @Composable
 fun ApexTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, typography = ApexType, shapes = ApexShapes, content = content)
+    // Obsidian everywhere (Luke, 2026-12-21): ignore the system light setting.
+    MaterialTheme(colorScheme = Dark, typography = ApexType, shapes = ApexShapes, content = content)
 }
