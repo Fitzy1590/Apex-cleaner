@@ -12,9 +12,10 @@ object SpoofState {
 
 /** Opens a tunnel to one relay. Throws [OvpnException] with a plain reason. */
 object SpoofEngine {
-    fun open(s: VpnGateServer, protectTcp: (java.net.Socket) -> Unit, protectUdp: (java.net.DatagramSocket) -> Unit): OvpnClient {
+    fun open(s: VpnGateServer, protectFd: (Int) -> Boolean): OvpnEngine {
         val text = OvpnProfile.decode(s.ovpnBase64) ?: throw OvpnException("Relay profile unreadable")
-        val c = OvpnClient(text, OvpnProfile.parse(text), protectTcp, protectUdp)
+        OvpnEngine.protectFd = protectFd
+        val c = OvpnEngine(text)
         c.connect()
         return c
     }

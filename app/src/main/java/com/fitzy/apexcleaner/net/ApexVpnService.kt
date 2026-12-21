@@ -194,7 +194,7 @@ class ApexVpnService : VpnService() {
     }
 
     @Volatile private var spoofWanted = false
-    @Volatile private var spoof: com.fitzy.apexcleaner.net.spoof.OvpnClient? = null
+    @Volatile private var spoof: com.fitzy.apexcleaner.net.spoof.OvpnEngine? = null
     /** Addresses answered for banking names: they always stay outside the relay (key = address as Int, value = expiry). */
     private val bankIps = java.util.concurrent.ConcurrentHashMap<Int, Long>()
     private val bankSet by lazy { (SafeLists.bankingDomains + SafeLists.essentialDomains).toSet() }
@@ -223,7 +223,7 @@ class ApexVpnService : VpnService() {
             for (s in c.candidates.ifEmpty { listOf(c.best) }) {
                 if (!running) return@Thread
                 try {
-                    val cl = com.fitzy.apexcleaner.net.spoof.SpoofEngine.open(s, { protect(it) }, { protect(it) })
+                    val cl = com.fitzy.apexcleaner.net.spoof.SpoofEngine.open(s) { fd -> protect(fd) }
                     cl.onPacket = { ip ->
                         val out = tunOut
                         if (out != null && cl.tunnelIp != null && ip.size >= 20 && ip[16] == cl.tunnelIp!![0] && ip[17] == cl.tunnelIp!![1] && ip[18] == cl.tunnelIp!![2] && ip[19] == cl.tunnelIp!![3] &&
