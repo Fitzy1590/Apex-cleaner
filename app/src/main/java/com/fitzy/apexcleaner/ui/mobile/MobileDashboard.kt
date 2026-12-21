@@ -181,7 +181,7 @@ if (tab == 1) {
                             ApexSwitch(checked = state.shieldOn && !shieldPaused, onCheckedChange = onShield)
                         }
                         Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
-                            OutlinedButton(onClick = onUpdateLists, enabled = !state.busy, modifier = Modifier.heightIn(min = 44.dp)) { Text("Update ad lists") }
+                            OutlinedButton(onClick = onUpdateLists, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Update ad lists") }
                         }
                     }
                 }
