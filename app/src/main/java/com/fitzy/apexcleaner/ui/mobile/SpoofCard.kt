@@ -38,6 +38,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fitzy.apexcleaner.core.AppSettings
+import com.fitzy.apexcleaner.net.ApexVpnService
+import com.fitzy.apexcleaner.net.ShieldStats
 import com.fitzy.apexcleaner.net.spoof.CountryOption
 import com.fitzy.apexcleaner.net.spoof.SpoofState
 import com.fitzy.apexcleaner.net.spoof.VpnGateFeed
@@ -59,12 +62,21 @@ private val Orange = Color(0xFFF97316)
 private fun pingColor(ms: Int) = when { ms < 0 -> Muted; ms <= 80 -> Green; ms <= 160 -> Amber; else -> Orange }
 private fun pingText(ms: Int) = if (ms < 0) "no ping" else "$ms ms"
 
+/** Re-opens the shield's tunnel so the new Location Spoof choice takes effect (the phone's VPN permission is already granted). */
+private fun restartShield(ctx: android.content.Context) {
+    ApexVpnService.stop(ctx, keepSpoof = true)
+    val h = android.os.Handler(android.os.Looper.getMainLooper())
+    h.postDelayed({ ApexVpnService.start(ctx) }, 900)
+    h.postDelayed({ if (!ShieldStats.running.value && ShieldStats.failure.value == null) ApexVpnService.start(ctx) }, 3500)
+}
+
 /** Shield tab card: one switch, the chosen country, and a country sheet fed by the live VPN Gate list. */
 @Composable
 fun SpoofCard() {
     val ctx = LocalContext.current
     val picked by SpoofState.selected.collectAsState()
     val connected by SpoofState.connected.collectAsState()
+    val wanted by SpoofState.wanted.collectAsState()
     val message by SpoofState.message.collectAsState()
     var sheet by remember { mutableStateOf(false) }
     var list by remember { mutableStateOf<List<CountryOption>>(emptyList()) }
@@ -74,19 +86,19 @@ fun SpoofCard() {
         loading = true
         list = withContext(Dispatchers.IO) { VpnGateFeed.load(ctx, force = tick > 0) }
         loading = false
+        if (SpoofState.selected.value == null) AppSettings.spoofCountry(ctx)?.let { c -> list.firstOrNull { it.code == c }?.let { SpoofState.selected.value = it } }
     }
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), border = BorderStroke(1.dp, Line)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Location Spoof", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                    Text(if (connected) "On" else "Off. Pick a country, then switch on.", color = Muted, fontSize = 13.sp)
+                    Text(if (!wanted) "Off. Pick a country, then switch on." else if (connected) "On" else "Connecting…", color = Muted, fontSize = 13.sp)
                 }
-                ApexSwitch(checked = connected, onCheckedChange = { on ->
-                    if (!on) { SpoofState.connected.value = false; SpoofState.message.value = null }
-                    else if (picked == null) { sheet = true }
-                    else if (!SpoofState.engineReady) SpoofState.message.value = "Connecting arrives in the next update. Your country choice is saved for then."
-                    else SpoofState.connected.value = true
+                ApexSwitch(checked = wanted, onCheckedChange = { on ->
+                    if (on && picked == null) sheet = true
+                    else if (on && !ShieldStats.running.value) SpoofState.message.value = "Turn on the Ad & tracker shield first, then switch this on."
+                    else { SpoofState.wanted.value = on; SpoofState.message.value = null; restartShield(ctx) }
                 })
             }
             picked?.let { c ->
@@ -94,15 +106,15 @@ fun SpoofCard() {
                     Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(999.dp)).background(Canvas).padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Box(Modifier.width(9.dp).height(9.dp).clip(RoundedCornerShape(50)).background(if (connected) Green else Muted))
-                    Text("${VpnGateFeed.flag(c.code)} ${if (connected) "Connected: " else "Chosen: "}${c.name}", color = Ink, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Box(Modifier.width(9.dp).height(9.dp).clip(RoundedCornerShape(50)).background(if (wanted && connected) Green else Muted))
+                    Text("${VpnGateFeed.flag(c.code)} ${if (wanted && connected) "Connected: " else "Chosen: "}${c.name}", color = Ink, fontSize = 14.sp, modifier = Modifier.weight(1f))
                     Text(pingText(c.pingMs), color = pingColor(c.pingMs), fontFamily = NumberFont, fontSize = 12.sp)
                 }
             }
             message?.let { Text(it, color = Amber, fontSize = 13.sp) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { sheet = true }, modifier = Modifier.heightIn(min = 44.dp)) { Text(if (picked == null) "Choose country" else "Change country", color = Cyan) }
-                if (connected) OutlinedButton(onClick = { SpoofState.connected.value = false }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Disconnect", color = Ink) }
+                if (wanted) OutlinedButton(onClick = { SpoofState.wanted.value = false; SpoofState.message.value = null; restartShield(ctx) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Disconnect", color = Ink) }
             }
             Text(
                 "Websites will see the country you pick instead of yours. Ads and trackers are still blocked first. Banking, payment, alarm, clock and protected apps stay on your real connection. IPv6 is blocked while on. Free relays are run by volunteers, who can see traffic that is not already encrypted. This does not change GPS.",
@@ -110,7 +122,7 @@ fun SpoofCard() {
             )
         }
     }
-    if (sheet) CountrySheet(list, loading, onRefresh = { tick++ }, onPick = { SpoofState.selected.value = it; SpoofState.message.value = null; sheet = false }, onClose = { sheet = false })
+    if (sheet) CountrySheet(list, loading, onRefresh = { tick++ }, onPick = { SpoofState.selected.value = it; AppSettings.setSpoofCountry(ctx, it.code); SpoofState.message.value = null; sheet = false; if (wanted) restartShield(ctx) }, onClose = { sheet = false })
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

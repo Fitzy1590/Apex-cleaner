@@ -72,7 +72,7 @@ class ApexVpnService : VpnService() {
     @Volatile private var home: Set<String> = emptySet()
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) { stop(); return START_NOT_STICKY }
+        if (intent?.action == ACTION_STOP) { if (!intent.getBooleanExtra(EXTRA_KEEP_SPOOF, false)) com.fitzy.apexcleaner.net.spoof.SpoofState.wanted.value = false; stop(); return START_NOT_STICKY }
         runCatching { starter.execute { synchronized(life) { if (!running) runCatching { start() }.onFailure { ShieldStats.failure.value = FAIL_TEXT; stop() } } } }
         return START_STICKY
     }
@@ -82,10 +82,15 @@ class ApexVpnService : VpnService() {
         val limited = if (wantLimiter) runCatching { StreamingApps.limitedApps(this) }.getOrDefault(emptySet()) else emptySet()
         // Limiter mode: only the limited apps enter the tunnel (all their traffic, so it can be paced).
         // Priority apps, banking, push and system apps stay outside it and run at full speed.
-        val full = limited.isNotEmpty()
+        // Location Spoof (on only when switched on this session): every non-bypassed app enters the tunnel; flows go to the relay or, if it is down, straight out.
+        spoofWanted = com.fitzy.apexcleaner.net.spoof.SpoofState.wanted.value
+        val full = limited.isNotEmpty() || spoofWanted
         runCatching { SidestepGuard.loadBypass(FilterLists.loadExtra(this, "doh_bypass_names.lst"), FilterLists.loadExtra(this, "doh_bypass_ips.lst")) }
         val b = Builder().setSession("Apex Shield").addAddress(LOCAL_ADDR, 32).addDnsServer(FAKE_DNS).setBlocking(true).setMtu(1500)
-        if (full) {
+        if (spoofWanted) {
+            b.setMtu(1400); b.addRoute("0.0.0.0", 0); runCatching { b.addRoute("::", 0) }
+            bypassPackages().forEach { runCatching { b.addDisallowedApplication(it) } }
+        } else if (full) {
             b.addRoute("0.0.0.0", 0)
             limited.forEach { runCatching { b.addAllowedApplication(it) } }
         } else {
@@ -97,7 +102,7 @@ class ApexVpnService : VpnService() {
         ShieldStats.failure.value = null
         tun = b.establish() ?: run { ShieldStats.failure.value = FAIL_TEXT; stopSelf(); return }
         tunOut = FileOutputStream(tun!!.fileDescriptor)
-        running = true; ShieldStats.running.value = true; ShieldStats.limiterOn.value = full
+        running = true; ShieldStats.running.value = true; ShieldStats.limiterOn.value = limited.isNotEmpty()
         ShieldRules.ensureLoaded(this)
         // Start with the small built-in list so lookups work at once; the big lists are swapped in below.
         val engine = FilterEngine.withDefaults()
@@ -127,6 +132,7 @@ class ApexVpnService : VpnService() {
             }
         }, "apex-lists").start()
         Thread({ loop(engine, full) }, "apex-dns").start()
+        if (spoofWanted) startSpoof()
     }
 
     private fun startLimiter() {
@@ -187,6 +193,52 @@ class ApexVpnService : VpnService() {
         }, 1, 1, java.util.concurrent.TimeUnit.SECONDS)
     }
 
+    @Volatile private var spoofWanted = false
+    @Volatile private var spoof: com.fitzy.apexcleaner.net.spoof.OvpnClient? = null
+    /** Addresses answered for banking names: they always stay outside the relay (key = address as Int, value = expiry). */
+    private val bankIps = java.util.concurrent.ConcurrentHashMap<Int, Long>()
+    private val bankSet by lazy { (SafeLists.bankingDomains + SafeLists.essentialDomains).toSet() }
+    private fun ipKey(a: ByteArray) = ((a[0].toInt() and 0xff) shl 24) or ((a[1].toInt() and 0xff) shl 16) or ((a[2].toInt() and 0xff) shl 8) or (a[3].toInt() and 0xff)
+
+    /** One packet while Location Spoof is on: banking addresses go straight out; the rest to the relay; if the relay is not up, straight out too (never a dead network). */
+    private fun spoofRoute(p: ByteArray, h: Packets.Header) {
+        val bank = (bankIps[ipKey(h.dst)] ?: 0L) > System.currentTimeMillis()
+        val cl = spoof
+        val tip = cl?.tunnelIp
+        if (com.fitzy.apexcleaner.net.spoof.SpoofPolicy.decide(false, false, bank, false) == com.fitzy.apexcleaner.net.spoof.SpoofRoute.RELAY && cl != null && tip != null && cl.alive) {
+            val q = p.copyOf()
+            if (com.fitzy.apexcleaner.net.spoof.PacketNat.rewrite(q, tip, true) && cl.send(q)) return
+        }
+        flows?.onPacket(p, h)
+    }
+
+    private fun startSpoof() {
+        val st = com.fitzy.apexcleaner.net.spoof.SpoofState
+        st.connected.value = false; st.message.value = "Connecting…"
+        Thread({
+            val code = com.fitzy.apexcleaner.core.AppSettings.spoofCountry(this)
+            val c = runCatching { com.fitzy.apexcleaner.net.spoof.VpnGateFeed.load(this) }.getOrDefault(emptyList()).firstOrNull { it.code == code }
+            if (c == null) { st.message.value = "No relay list for that country. Open the country list and pick again. Using your normal connection."; return@Thread }
+            var err = "No relay answered"
+            for (s in c.candidates.ifEmpty { listOf(c.best) }) {
+                if (!running) return@Thread
+                try {
+                    val cl = com.fitzy.apexcleaner.net.spoof.SpoofEngine.open(s, { protect(it) }, { protect(it) })
+                    cl.onPacket = { ip ->
+                        val out = tunOut
+                        if (out != null && cl.tunnelIp != null && ip.size >= 20 && ip[16] == cl.tunnelIp!![0] && ip[17] == cl.tunnelIp!![1] && ip[18] == cl.tunnelIp!![2] && ip[19] == cl.tunnelIp!![3] &&
+                            com.fitzy.apexcleaner.net.spoof.PacketNat.rewrite(ip, LOCAL_BYTES, false)) synchronized(out) { runCatching { out.write(ip) } }
+                    }
+                    cl.onClosed = { why -> spoof = null; st.connected.value = false; st.message.value = "$why. Your normal connection is in use. Switch Location Spoof off and on to try again." }
+                    if (!running) { cl.close(); return@Thread }
+                    spoof = cl; st.connected.value = true; st.message.value = null
+                    return@Thread
+                } catch (e: com.fitzy.apexcleaner.net.spoof.OvpnException) { err = e.message ?: err }
+            }
+            st.message.value = "$err. Using your normal connection."
+        }, "apex-spoof").start()
+    }
+
     private fun uidsOf(pkgs: Set<String>): Set<Int> = pkgs.mapNotNull { runCatching { packageManager.getPackageUid(it, 0) }.getOrNull() }.toSet()
 
     /** Home-screen apps (launchers). */
@@ -228,7 +280,7 @@ class ApexVpnService : VpnService() {
                 runCatching {
                     when {
                         h == null || isDns -> pool.execute { runCatching { handle(pkt, engine, output) } }
-                        full -> flows?.onPacket(pkt, h)
+                        full -> if (spoofWanted) spoofRoute(pkt, h) else flows?.onPacket(pkt, h)
                         // DNS-only mode: anything else that arrives is a hard-wired public lookup server (for example encrypted lookups by address). Refuse at once so the app falls back to the phone's lookup.
                         h.proto == Packets.TCP -> Packets.resetFor(pkt, h)?.let { r -> synchronized(output) { output.write(r) } }
                         else -> Unit
@@ -280,6 +332,10 @@ class ApexVpnService : VpnService() {
                 val aliases = DnsPacket.cnameTargets(answer)
                 if (aliases.isNotEmpty() && engine.decideWithAliases(q.name, aliases) == FilterEngine.Verdict.BLOCK) block = true
             }
+        }
+        if (spoofWanted && !block && answer != null && com.fitzy.apexcleaner.net.spoof.SpoofPolicy.bankingName(q.name, bankSet)) {
+            val until = System.currentTimeMillis() + 600_000L
+            DnsPacket.addresses(answer).forEach { if (it.size == 4) bankIps[ipKey(it)] = until }
         }
         ShieldRules.record(this, q.name, block); ShieldStats.lookups.value++
         if (block) {
@@ -337,6 +393,7 @@ class ApexVpnService : VpnService() {
     /** Every 15 seconds: refresh favourites (screen on only), keep encrypted connections warm, save the cache now and then. */
     private fun dnsTick() {
         dnsTicks++
+        if (bankIps.isNotEmpty()) { val t = System.currentTimeMillis(); bankIps.entries.removeIf { it.value < t } }
         if ((getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive) {
             prefetch(15)
             if (dnsTicks % 3 == 0) relayPool.execute { runCatching { warm() } }
@@ -450,6 +507,7 @@ class ApexVpnService : VpnService() {
         runCatching { tunOut = null }
         running = false; ShieldStats.running.value = false; ShieldStats.limiterOn.value = false; ShieldStats.limiting.value = false; ShieldStats.listNames.value = 0
         runCatching { saveCache() }
+        runCatching { spoof?.close() }; spoof = null; spoofWanted = false; com.fitzy.apexcleaner.net.spoof.SpoofState.connected.value = false; bankIps.clear()
         ShieldRules.live = null; dnsCache.clear(); ShieldRules.save(this); AdBlock.save(this); flows?.closeAll(); flows = null
         runCatching { tun?.close() }; tun = null
         com.fitzy.apexcleaner.core.Notifier.refresh(this, force = true)
@@ -462,8 +520,10 @@ class ApexVpnService : VpnService() {
     companion object {
         const val FAIL_TEXT = "The ad shield could not start. Android may have switched its VPN permission to another app. Turn the shield on again and accept the permission."
         const val ACTION_STOP = "com.fitzy.apexcleaner.STOP_SHIELD"
+        const val EXTRA_KEEP_SPOOF = "keep_spoof"
         private const val LOCAL_ADDR = "10.111.222.1"
         private const val FAKE_DNS = "10.111.222.2"
+        private val LOCAL_BYTES = byteArrayOf(10, 111.toByte(), 222.toByte(), 1)
         private val FAKE_DNS_BYTES = byteArrayOf(10, 111.toByte(), 222.toByte(), 2)
         // Encrypted servers are reached by address (no extra name lookup first); both publish certificates for these addresses.
         private const val DOH_CLOUDFLARE = "https://1.1.1.1/dns-query"
@@ -472,6 +532,6 @@ class ApexVpnService : VpnService() {
         private const val FALLBACK_DNS_2 = "8.8.8.8"
 
         fun start(ctx: Context) { ctx.startService(Intent(ctx, ApexVpnService::class.java)) }
-        fun stop(ctx: Context) { ctx.startService(Intent(ctx, ApexVpnService::class.java).setAction(ACTION_STOP)) }
+        fun stop(ctx: Context, keepSpoof: Boolean = false) { ctx.startService(Intent(ctx, ApexVpnService::class.java).setAction(ACTION_STOP).putExtra(EXTRA_KEEP_SPOOF, keepSpoof)) }
     }
 }

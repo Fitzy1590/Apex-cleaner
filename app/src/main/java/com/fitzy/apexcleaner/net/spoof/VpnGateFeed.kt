@@ -12,7 +12,7 @@ data class VpnGateServer(
 )
 
 /** One row of the country picker: the best relay of that country. */
-data class CountryOption(val code: String, val name: String, val pingMs: Int, val relays: Int, val best: VpnGateServer)
+data class CountryOption(val code: String, val name: String, val pingMs: Int, val relays: Int, val best: VpnGateServer, val candidates: List<VpnGateServer> = emptyList())
 
 /** Fetches, parses and caches the VPN Gate list. The cache is one text file with a 15-minute life. */
 object VpnGateFeed {
@@ -44,8 +44,9 @@ object VpnGateFeed {
     /** Best relay per country: known ping first, then highest score. Countries sorted by ping, unknown last. */
     fun countries(list: List<VpnGateServer>): List<CountryOption> =
         list.groupBy { it.countryCode }.map { (code, s) ->
-            val best = s.sortedWith(compareBy<VpnGateServer> { it.pingMs < 0 }.thenByDescending { it.score }).first()
-            CountryOption(code, best.countryName, best.pingMs, s.size, best)
+            val sorted = s.sortedWith(compareBy<VpnGateServer> { it.pingMs < 0 }.thenByDescending { it.score })
+            val best = sorted.first()
+            CountryOption(code, best.countryName, best.pingMs, s.size, best, sorted.take(6))
         }.sortedWith(compareBy<CountryOption> { it.pingMs < 0 }.thenBy { it.pingMs }.thenBy { it.name })
 
     /** Regional-indicator flag for a two-letter code. */

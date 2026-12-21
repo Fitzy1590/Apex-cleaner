@@ -25,6 +25,7 @@ data class OvpnProfile(
             val problem = when {
                 host.isEmpty() -> "Relay profile has no address"
                 !hasCa -> "Relay profile has no certificate"
+                text.contains("tls-auth") || text.contains("tls-crypt") -> "Relay profile uses an extra control key"
                 cipher.uppercase() !in SUPPORTED -> "Relay uses an old cipher ($cipher)"
                 else -> null
             }
@@ -32,6 +33,6 @@ data class OvpnProfile(
         }
 
         /** Ciphers the planned tunnel will handle (decided in the engine step). */
-        val SUPPORTED = setOf("AES-128-CBC", "AES-256-CBC", "AES-128-GCM", "AES-256-GCM")
+        val SUPPORTED = setOf("AES-128-CBC", "AES-256-CBC")
     }
 }
