@@ -461,6 +461,8 @@ Build: see PR 29 check (GitHub `build` passed on the previous commit; offline bu
 - [x] `ARCHITECTURE.md`, `SPEC.md` section, `.claude/rules/vpn-softether.md`, `.claude/rules/ui-shield.md`, vote page `docs/apex-softether-spoof-vote.html`
 - [x] Step 1 (this PR): `net/spoof/` feed + CSV parser + 15-min file cache, profile decoder, `SpoofPolicy` (bank/protected/blocked/IPv6 rules), `SpoofTest`
 - [x] Step 1 UI: Shield tab spoof card + country sheet (flag, ping, bar, search, refresh); green/grey `ApexSwitch` on every phone toggle
-- [ ] Step 2: upstream tunnel (OpenVPN client) wired into `ApexVpnService`; until then the switch tells the user connecting is coming (`SpoofState.engineReady = false`)
+- [x] Step 2: `OvpnClient` + `OvpnCrypto` + `PacketNat`, wired into `ApexVpnService`; `OvpnTest` (TLS PRF vector, data packet round trip, address swap checksums, key wrap)
+- [ ] Step 2 open: not proven against a live relay (no network path here); DNS still direct; no renegotiation after ~1 h; LZO-compressed replies dropped
+- [x] Obsidian panels applied to the whole dark theme
 - [ ] Step 3: TV twin, diagnostics export
 - [ ] Not built or run; not device-tested
