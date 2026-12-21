@@ -158,7 +158,8 @@ fun MobileDashboard(
                     item { StorageGuardCard(h.storageFreePct, h.storageFreeBytes, state.busy, onClean) }
                 }
                 }
-                if (tab == 1) {
+if (tab == 1) {
+                item { Column(Modifier.padding(top = 16.dp, bottom = 4.dp)) { Text("NETWORK AND AD SHIELD", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8D97AB)); Text("Shield", style = MaterialTheme.typography.headlineMedium) } }
                 item {
                     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
                     LaunchedEffect(state.shieldPausedUntil) {
@@ -210,7 +211,8 @@ fun MobileDashboard(
                     }
                 }
                 }
-                if (tab == 2) {
+if (tab == 2) {
+                item { Column(Modifier.padding(top = 16.dp, bottom = 4.dp)) { Text("WHAT CAN BE CLEANED", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8D97AB)); Text("Storage", style = MaterialTheme.typography.headlineMedium) } }
                 item { LargestFilesCard(state.filesAccess, onGrantFiles) }
                 item { DuplicatesCard(state.filesAccess, onGrantFiles) }
                 item { SweepCard("Chat app media", "Photos, videos and voice notes you received in WhatsApp and Telegram, older than 60 days. Things you sent, chat history and backups are never listed.", com.fitzy.apexcleaner.core.MediaSweep.chatKinds, state.filesAccess, onGrantFiles) }
@@ -268,7 +270,8 @@ fun MobileDashboard(
                     }
                 }
                 }
-                if (tab == 3) {
+if (tab == 3) {
+                item { Column(Modifier.padding(top = 16.dp, bottom = 4.dp)) { Text("SLEEPY AND FORGOTTEN", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8D97AB)); Text("Apps", style = MaterialTheme.typography.headlineMedium) } }
                 item { ModesCard() }
                 item { ProofCard() }
                 item { StopAppsCard(state.helper) }
