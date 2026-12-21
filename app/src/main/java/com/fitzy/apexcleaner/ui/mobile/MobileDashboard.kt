@@ -244,11 +244,11 @@ if (tab == 2) {
                         ApexCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(a.label, style = MaterialTheme.typography.titleSmall); Text(formatBytes(a.total))
+                                    Text(a.label, style = MaterialTheme.typography.titleSmall); Text(formatBytes(a.total), fontFamily = com.fitzy.apexcleaner.ui.theme.NumberFont, color = Color(0xFF00C2A8))
                                 }
                                 a.bytesByKind.entries.sortedByDescending { it.value }.forEach { (k, b) ->
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text(k.label, style = MaterialTheme.typography.bodySmall); Text(formatBytes(b), style = MaterialTheme.typography.bodySmall)
+                                        Text(k.label, style = MaterialTheme.typography.bodySmall, color = Color(0xFF8D97AB)); Text(formatBytes(b), style = MaterialTheme.typography.bodySmall, fontFamily = com.fitzy.apexcleaner.ui.theme.NumberFont)
                                     }
                                 }
                             }
