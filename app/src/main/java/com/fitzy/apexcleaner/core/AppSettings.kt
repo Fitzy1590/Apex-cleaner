@@ -78,4 +78,8 @@ object AppSettings {
     /** Night data pause: after 30 minutes of screen-off, apps in the shield wait for the connection. Off by default. */
     fun nightPause(ctx: Context) = p(ctx).getBoolean("night_pause", false)
     fun setNightPause(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("night_pause", on).apply()
+
+    /** Country last picked for Location Spoof (two-letter code). Whether spoof is ON is never saved: it is off after every restart. */
+    fun spoofCountry(ctx: Context) = p(ctx).getString("spoof_country", null)
+    fun setSpoofCountry(ctx: Context, code: String?) = p(ctx).edit().putString("spoof_country", code).apply()
 }

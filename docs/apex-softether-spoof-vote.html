@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apex Location Spoof Card</title>
+<meta name="claude:search" content="Mock screens and three voting questions for a location spoof card in a phone Shield tab. Dark obsidian look with country list, connected pill and toggle. A planning vote page for an Android app feature.">
+<style>
+/* Layout: what you get (3 phone mocks), then 3 questions with options. Dark obsidian look. */
+:root{--bg:#0B0E14;--card:#121722;--line:rgba(255,255,255,.08);--fg:#E8ECF4;--mut:#8D97AB;--cy:#00F2FE;--em:#10B981;--am:#F59E0B}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif;padding:24px max(16px,env(safe-area-inset-left)) 48px}
+.w{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+h1{font-size:clamp(26px,5vw,36px);margin:0;line-height:1.1}h2{font-size:20px;margin:0 0 4px}
+.lead,.mut{color:var(--mut);margin:6px 0 0;max-width:68ch}
+.phones{display:flex;flex-wrap:wrap;gap:20px;justify-content:center}
+.ph{width:250px;background:#0B0E14;border:1px solid var(--line);border-radius:24px;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:430px}
+.cap{text-align:center;color:var(--mut);font-size:13px;margin-top:6px}
+.top{font-size:12px;color:var(--mut)}
+.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.c b{font-size:14px}.sm{font-size:12px;color:var(--mut)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+.sw{width:44px;height:26px;border-radius:13px;background:#2A3242;position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#8D97AB}
+.sw.on{background:var(--em)}.sw.on::after{left:21px;background:#fff}
+.bd{font:600 12px ui-monospace,monospace;color:#04141A;background:var(--cy);border-radius:6px;padding:3px 7px;flex:none}
+.pill{display:flex;align-items:center;gap:8px;border:1px solid rgba(16,185,129,.5);border-radius:999px;padding:8px 12px;font-size:13px;min-height:44px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--em);flex:none}
+.ms{font:12px ui-monospace,monospace}.g{color:var(--em)}.a{color:var(--am)}
+.x{margin-left:auto;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:12px}
+.srch{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;color:var(--mut)}
+.cr{display:flex;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid var(--line);font-size:14px}
+.cr .ms{margin-left:auto}
+.q{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.o{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;gap:12px;align-items:flex-start}
+.o.rec{border-color:var(--cy)}
+.n{font:700 14px ui-monospace,monospace;color:#04141A;background:var(--mut);border-radius:8px;min-width:28px;height:28px;display:grid;place-items:center;flex:none}
+.rec .n{background:var(--cy)}.tag{font-size:12px;color:var(--cy);font-weight:600}
+.warn{border:1px solid rgba(245,158,11,.5);border-radius:12px;padding:12px;color:var(--fg)}
+</style></head><body><div class="w">
+<header><h1>Location Spoof for Shield</h1>
+<p class="lead">One tap makes websites see you in another country. Ads and trackers are still blocked first. Banking, payment, alarm, clock and protected apps stay on your real connection. Nothing is built yet: these are mock screens for your vote.</p></header>
+
+<div class="phones">
+<div><div class="ph"><div class="top">Shield</div>
+<div class="c"><div class="row"><b>Location Spoof</b><span class="sw"></span></div><div class="sm">Off. Pick a country, then switch on.</div></div>
+<div class="c"><div class="row"><b>DNS Firewall</b><span class="sw on"></span></div><div class="sm">Ads and trackers blocked</div></div>
+<div class="c"><div class="row"><b>Traffic Shaper</b><span class="sw on"></span></div><div class="sm">Foreground boost on</div></div></div>
+<div class="cap">1. Shield tab, spoof off</div></div>
+
+<div><div class="ph"><div class="top">Shield</div>
+<div class="c"><div class="row"><b>Location Spoof</b><span class="sw on"></span></div>
+<div class="pill"><span class="dot"></span>Connected: Tokyo, Japan <span class="ms g">42 ms</span></div>
+<div class="row"><span class="sm">Change country</span><span class="x">Disconnect</span></div>
+<div class="sm">Banking and protected apps stay on your real connection. IPv6 blocked while on.</div></div>
+<div class="c"><div class="row"><b>DNS Firewall</b><span class="sw on"></span></div><div class="sm">Ads and trackers blocked first</div></div></div>
+<div class="cap">2. Connected, one tap to disconnect</div></div>
+
+<div><div class="ph"><div class="top">Choose a country</div><div class="srch">Search countries</div>
+<div class="cr"><span class="bd">JP</span>Japan<span class="ms g">42 ms</span></div>
+<div class="cr"><span class="bd">KR</span>South Korea<span class="ms g">61 ms</span></div>
+<div class="cr"><span class="bd">US</span>United States<span class="ms g">88 ms</span></div>
+<div class="cr"><span class="bd">GB</span>United Kingdom<span class="ms a">164 ms</span></div>
+<div class="cr"><span class="bd">DE</span>Germany<span class="ms a">171 ms</span></div>
+<div class="cr"><span class="bd">AU</span>Australia<span class="ms a">212 ms</span></div></div>
+<div class="cap">3. Country list from live relays</div></div>
+</div>
+
+<div class="warn"><b>Be aware.</b> Free relays are run by volunteers, who can see traffic that is not already encrypted (websites with the padlock stay private). Relays go offline often, and some streaming apps refuse them. This changes the address websites see, not your phone's GPS. Off by default, with a one-time warning on first use.</div>
+
+<section class="q"><h2>Q1. How do we make the tunnel?</h2><p class="mut">The app has no tunnel code for these relays today.</p>
+<div class="o rec"><span class="n">1</span><div><span class="tag">RECOMMENDED</span><br><b>Write our own, inside Apex</b><br><span class="mut">Keeps ad blocking and banking rules working together. Most work and the most to test; cannot be tested on a real phone from here. No licence strings.</span></div></div>
+<div class="o"><span class="n">2</span><div><b>Bundle an open-source tunnel library</b><br><span class="mut">Faster to build. Its licence may force Apex to publish its own source code; I would check that before starting.</span></div></div>
+<div class="o"><span class="n">3</span><div><b>Hand over to another VPN profile</b><br><span class="mut">Simplest, but Android allows one VPN at a time, so ad blocking pauses while spoofing.</span></div></div></section>
+
+<section class="q"><h2>Q2. Which relay per country?</h2>
+<div class="o rec"><span class="n">1</span><div><span class="tag">RECOMMENDED</span><br><b>Automatic best one</b><br><span class="mut">Apex picks the fastest working relay for the country and switches if it drops. One tap.</span></div></div>
+<div class="o"><span class="n">2</span><div><b>Let me pick from a list</b><br><span class="mut">Shows each relay with ping and load. More control, more taps.</span></div></div></section>
+
+<section class="q"><h2>Q3. How should it look?</h2>
+<div class="o rec"><span class="n">1</span><div><span class="tag">RECOMMENDED</span><br><b>Dark obsidian look on the spoof card and country list only</b><br><span class="mut">Exactly the colours in your brief. The rest of the app keeps its current teal look.</span></div></div>
+<div class="o"><span class="n">2</span><div><b>Restyle the whole app to match</b><br><span class="mut">Consistent, but touches every screen.</span></div></div></section>
+
+<p class="mut">Reply in chat with your picks (for example "1, 1, 1") and PROCEED to start the build.</p>
+</div></body></html>

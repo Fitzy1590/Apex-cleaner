@@ -24,9 +24,10 @@ val Bad = Color(0xFFFF5A5F)
 
 private val Dark = darkColorScheme(
     primary = Accent, onPrimary = Color(0xFF00201B), secondary = Color(0xFF7C9CFF),
-    background = Color(0xFF0E1417), surface = Color(0xFF131C20),
-    surfaceContainerHighest = Color(0xFF1B272C), surfaceContainerHigh = Color(0xFF1B272C),
-    surfaceVariant = Color(0xFF26343A), onSurfaceVariant = Color(0xFFA9BAC0), outline = Color(0xFF3B4C53),
+    // Obsidian canvas and panels (owner request 2026-12-21), same family as the Location Spoof card.
+    background = Color(0xFF0B0E14), surface = Color(0xFF0F131C), surfaceContainer = Color(0xFF0F131C),
+    surfaceContainerHighest = Color(0xFF121722), surfaceContainerHigh = Color(0xFF121722), surfaceContainerLow = Color(0xFF0F131C),
+    surfaceVariant = Color(0xFF1B2230), onSurfaceVariant = Color(0xFF8D97AB), outline = Color(0xFF2A3242),
 )
 private val Light = lightColorScheme(
     primary = Color(0xFF00796B), secondary = Color(0xFF3F51B5),

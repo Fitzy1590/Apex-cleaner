@@ -455,3 +455,14 @@ Build: see PR 29 check (GitHub `build` passed on the previous commit; offline bu
 - [x] `LogView.need`: name-based importance (needed / probably needed / unclear / not needed) with a short reason; shown under each blocked website in By app view; existing Allow/Undo is the unblock path
 - [x] `LogViewNeedTest` added
 - [ ] Not built or run here (no Android SDK): needs `./gradlew check` in CI
+
+## Location spoof (SoftEther / VPN Gate): (2026-12-21): VOTED 1, 1, 1
+- [x] Audit: one VPN per app, userspace relay exists, banking list 289 names, no Room/Ktor/native code yet
+- [x] `ARCHITECTURE.md`, `SPEC.md` section, `.claude/rules/vpn-softether.md`, `.claude/rules/ui-shield.md`, vote page `docs/apex-softether-spoof-vote.html`
+- [x] Step 1 (this PR): `net/spoof/` feed + CSV parser + 15-min file cache, profile decoder, `SpoofPolicy` (bank/protected/blocked/IPv6 rules), `SpoofTest`
+- [x] Step 1 UI: Shield tab spoof card + country sheet (flag, ping, bar, search, refresh); green/grey `ApexSwitch` on every phone toggle
+- [x] Step 2: `OvpnClient` + `OvpnCrypto` + `PacketNat`, wired into `ApexVpnService`; `OvpnTest` (TLS PRF vector, data packet round trip, address swap checksums, key wrap)
+- [ ] Step 2 open: not proven against a live relay (no network path here); DNS still direct; no renegotiation after ~1 h; LZO-compressed replies dropped
+- [x] Obsidian panels applied to the whole dark theme
+- [ ] Step 3: TV twin, diagnostics export
+- [ ] Not built or run; not device-tested
