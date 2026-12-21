@@ -225,7 +225,7 @@ class OvpnClient(
             when (eng.handshakeStatus) {
                 SSLEngineResult.HandshakeStatus.NEED_TASK -> { while (true) { (eng.delegatedTask ?: break).run() } }
                 SSLEngineResult.HandshakeStatus.NEED_WRAP -> wrapSend(ByteArray(0))
-                SSLEngineResult.HandshakeStatus.NEED_UNWRAP, SSLEngineResult.HandshakeStatus.NEED_UNWRAP_AGAIN -> if (!unwrapSome()) return
+                SSLEngineResult.HandshakeStatus.NEED_UNWRAP -> if (!unwrapSome()) return
                 else -> {
                     if (!hsDone && eng.handshakeStatus == SSLEngineResult.HandshakeStatus.NOT_HANDSHAKING) hsDone = true
                     if (!hsDone) return
