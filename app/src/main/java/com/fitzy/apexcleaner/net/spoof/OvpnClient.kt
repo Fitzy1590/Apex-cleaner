@@ -259,13 +259,11 @@ class OvpnClient(
     private fun processApp(): Boolean {
         var b = appIn.toByteArray()
         if (dc == null) {
-            if (b.size < 71) return false
-            val optLen = ((b[69].toInt() and 0xff) shl 8) or (b[70].toInt() and 0xff)
-            if (b.size < 71 + optLen) return false
-            val sr1 = b.copyOfRange(5, 37); val sr2 = b.copyOfRange(37, 69)
-            val kb = OvpnCrypto.keyBlock(preMaster, cr1, sr1, cr2, sr2, sid, serverSid ?: throw OvpnException("Relay sent no session"))
+            val sk = OvpnCrypto.parseServerKey(b) ?: return false
+            log("key reply parsed, layout=${sk.layout}")
+            val kb = OvpnCrypto.keyBlock(preMaster, cr1, sk.random1, cr2, sk.random2, sid, serverSid ?: throw OvpnException("Relay sent no session"))
             dc = DataChannel(prof.cipher, prof.auth, kb.copyOfRange(0, 128), kb.copyOfRange(128, 256))
-            appIn.reset(); appIn.write(b, 71 + optLen, b.size - 71 - optLen)
+            appIn.reset(); appIn.write(b, sk.end, b.size - sk.end)
             b = appIn.toByteArray()
         }
         if (!sentPush) log("key reply received, requesting config")

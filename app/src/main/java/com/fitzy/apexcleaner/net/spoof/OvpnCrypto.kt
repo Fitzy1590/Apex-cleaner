@@ -35,6 +35,27 @@ object OvpnCrypto {
         return prf(master, "OpenVPN key expansion", cr2 + sr2 + clientSid + serverSid, 256)
     }
 
+    class ServerKey(val random1: ByteArray, val random2: ByteArray, val end: Int, val layout: String)
+
+    /**
+     * Server key-method-2 message: 4 zero bytes, key method, then either [pre-master 48][random1 32][random2 32] (layout "full",
+     * the same struct the client sends) or [random1 32][random2 32] (layout "short"), then the options string (2-byte length, text).
+     * The layout is picked by where a readable options string starts, so a server that sends the other layout still works.
+     */
+    fun parseServerKey(b: ByteArray): ServerKey? {
+        if (b.size < 5 || b[4].toInt() != 2) return null
+        for ((layout, off) in listOf("full" to 5 + 48, "short" to 5)) {
+            val lenAt = off + 64
+            if (b.size < lenAt + 2) continue
+            val optLen = ((b[lenAt].toInt() and 0xff) shl 8) or (b[lenAt + 1].toInt() and 0xff)
+            val end = lenAt + 2 + optLen
+            if (optLen < 4 || b.size < end) continue
+            if (String(b, lenAt + 2, 3, Charsets.US_ASCII) != "V4,") continue
+            return ServerKey(b.copyOfRange(off, off + 32), b.copyOfRange(off + 32, off + 64), end, layout)
+        }
+        return null
+    }
+
     val PING = byteArrayOf(0x2a, 0x18, 0x7b, 0xf3.toByte(), 0x64, 0x1e, 0xb4.toByte(), 0xcb.toByte(), 0x07, 0xed.toByte(), 0x2d, 0x0a, 0x98.toByte(), 0x1f, 0xc7.toByte(), 0x48)
 }
 
