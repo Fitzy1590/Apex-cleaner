@@ -16,3 +16,5 @@ Known limits: cannot compile or run here; no NDK in the sandbox; relay behaviour
 - Correction: upstream 3.12 core deps are `asio`, `fmt`, `jsoncpp`, `lz4`, `openssl`, `xxhash` (see its `vcpkg.json`). This plan's earlier mention of mbedTLS and lzo was wrong. Upstream uses OpenSSL, which must be cross-built for Android NDK in CI.
 - Entry point for glue: `client/ovpncli.hpp` (`OpenVPNClient`, `Config`, `connect()`, `stop()`, tun-builder callbacks).
 - Not yet done: vendoring, NDK/CMake build, JNI glue. Each is a separate CI round. No device test yet.
+- Step 2 done (vendored): `third_party/openvpn3/{openvpn,client,LICENSES,LICENSE.md}` copied from commit `736792f`. Not yet built. Upstream `deps/` (vcpkg ports) and `test/` not copied.
+- Step 3 next: CMake/NDK build in CI. Needs asio, fmt, jsoncpp, lz4, xxhash, OpenSSL built for Android (arm64-v8a, armeabi-v7a).
