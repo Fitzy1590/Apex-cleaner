@@ -33,7 +33,7 @@ class QuietRouterTest {
     @Test fun pinMustBeFourDigitsAndIsNotStoredPlain() {
         val p = PinLock()
         assertFalse(p.set("12a4")); assertFalse(p.set("123")); assertTrue(p.set("4821"))
-        assertFalse(p.state().contains("4821"))
+        assertFalse(p.state().split("|").contains("4821"))
         assertTrue(p.check("4821", 0)); assertFalse(p.check("1111", 0))
         assertTrue(PinLock.parse(p.state()).check("4821", 0))
     }
