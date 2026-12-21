@@ -282,7 +282,7 @@ fun MobileDashboard(
                 items(state.apps, key = { it.pkg }) { AppRow(it, onToggleApp) }
                 }
                 if (tab == 4) {
-                    item { Text("Settings", style = MaterialTheme.typography.titleLarge) }
+                    item { Column(Modifier.padding(top = 16.dp, bottom = 4.dp)) { Text("PREFERENCES", style = MaterialTheme.typography.labelSmall, color = Color(0xFF8D97AB)); Text("Settings", style = MaterialTheme.typography.headlineMedium) } }
                     item { SectionLabel("Cleaning and speed") }
                     item { SettingRow("Night clean at 3 AM", "Cleans while charging, over 80% battery, with the screen off for 30 minutes.", state.nightClean, onNightClean) }
                     item { SmoothnessCard() }
@@ -410,7 +410,7 @@ fun Gauge(label: String, percent: Int) {
             }
             Text("$percent%", style = MaterialTheme.typography.titleMedium, fontFamily = com.fitzy.apexcleaner.ui.theme.NumberFont, color = Color.Unspecified)
         }
-        Text(label, style = MaterialTheme.typography.bodySmall)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Color(0xFF8D97AB))
     }
 }
 
