@@ -389,10 +389,10 @@ if (tab == 3) {
 
 @Composable
 private fun AppRow(app: AppEntry, onToggle: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(app.label)
-            if (app.automatic) Text(if (app.banking) "Banking app: skips the shield" else "Automatically protected", style = MaterialTheme.typography.bodySmall)
+            Text(app.label, style = MaterialTheme.typography.titleSmall)
+            if (app.automatic) Text(if (app.banking) "Banking app: skips the shield" else "Automatically protected", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8D97AB))
         }
         ApexSwitch(checked = app.protectedByUser || app.automatic, onCheckedChange = { onToggle(app.pkg) }, enabled = !app.automatic)
     }
