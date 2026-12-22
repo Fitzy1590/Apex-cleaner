@@ -28,8 +28,20 @@ jobs:
             --x-install-root=${{ runner.temp }}/deps asio fmt jsoncpp lz4 openssl xxhash
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+      - name: Load the private signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.APEX_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.APEX_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::warning::Signing secrets are missing: this test app uses the public test key"
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/apex.p12"
+          echo "APEX_KEYSTORE_FILE=$RUNNER_TEMP/apex.p12" >> "$GITHUB_ENV"
       - name: Check and build
         env:
+          APEX_KEYSTORE_PASSWORD: ${{ secrets.APEX_KEYSTORE_PASSWORD }}
           APEX_ENGINE_DEPS: ${{ runner.temp }}/deps
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
         run: |
