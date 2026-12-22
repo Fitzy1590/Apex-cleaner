@@ -466,3 +466,5 @@ Build: see PR 29 check (GitHub `build` passed on the previous commit; offline bu
 - [x] Obsidian panels applied to the whole dark theme
 - [ ] Step 3: TV twin, diagnostics export
 - [ ] Not built or run; not device-tested
+
+- [x] 2026-12-22: Save backup / Restore backup in phone Settings (not tried on a device; TV not included).
