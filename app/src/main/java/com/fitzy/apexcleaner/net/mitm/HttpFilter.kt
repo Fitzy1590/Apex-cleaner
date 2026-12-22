@@ -92,7 +92,10 @@ class HttpDirection(private val isResponse: Boolean, private val shared: HttpSha
         if (!isResponse) {
             shared.methods.add(first.substringBefore(' ').uppercase())
             if (upgrade) shared.upgraded = true
-            val nh = hs.filter { !it.first.equals("accept-encoding", true) }.let { if (paywall) PaywallRules.rewrite(it) else it } + ("Accept-Encoding" to "identity")
+            // Only pages need to arrive unpacked; scripts, styles and images keep compression so they load fast.
+            val asset = h("accept")?.contains("text/html") == false
+            val nh = (if (asset) hs else hs.filter { !it.first.equals("accept-encoding", true) } + ("Accept-Encoding" to "identity"))
+                .let { if (paywall) PaywallRules.rewrite(it) else it }
             emit(if (upgrade) raw else build(first, nh))
             if (upgrade) { st = S.PASS; return }
             frame(te, cl)

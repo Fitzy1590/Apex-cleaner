@@ -42,7 +42,9 @@ object ShieldStats {
 class ApexVpnService : VpnService() {
     @Volatile private var tun: ParcelFileDescriptor? = null
     @Volatile private var running = false
-    private val pool = Executors.newFixedThreadPool(8)
+    // Lookups mostly wait on the network: enough threads that slow ones never hold up cached answers; idle threads exit.
+    private val pool = java.util.concurrent.ThreadPoolExecutor(32, 32, 30, java.util.concurrent.TimeUnit.SECONDS,
+        java.util.concurrent.LinkedBlockingQueue<Runnable>()).apply { allowCoreThreadTimeOut(true) }
     /** Recent real answers, so returning to an app or page does not wait on the network again. */
     private val dnsCache = DnsCache()
     private val relayPool = Executors.newCachedThreadPool()
@@ -58,6 +60,7 @@ class ApexVpnService : VpnService() {
     /** Starting the shield (reading the app list, ad lists, opening the tunnel) never runs on the screen thread. */
     private val starter = Executors.newSingleThreadExecutor()
     private val life = Any()
+    private val ticks = java.util.concurrent.CopyOnWriteArrayList<java.util.concurrent.ScheduledFuture<*>>()
     @Volatile private var tunOut: FileOutputStream? = null
     private val down = PaceGate()
     private val up = PaceGate()
@@ -95,6 +98,8 @@ class ApexVpnService : VpnService() {
             limited.forEach { runCatching { b.addAllowedApplication(it) } }
         } else {
             b.addRoute(FAKE_DNS, 32)
+            // Without this Android blocks all IPv6 for apps in a VPN that only has IPv4 addresses.
+            b.allowFamily(android.system.OsConstants.AF_INET6)
             // Public lookup servers some apps call by address: their traffic comes here so plain lookups are filtered and encrypted ones are turned away.
             if (com.fitzy.apexcleaner.core.AppSettings.blockSidestep(this)) SidestepGuard.addressesToRoute().forEach { runCatching { b.addRoute(it, 32) } }
             bypassPackages().forEach { runCatching { b.addDisallowedApplication(it) } }
@@ -113,7 +118,7 @@ class ApexVpnService : VpnService() {
         runCatching { loadCache() }
         relayPool.execute { runCatching { prefetch(30); warm() } }
         // One 15 s tick: lookups upkeep, plus the "ads blocked today" card (updates only if something changed; shows when a pause ends).
-        timer.scheduleWithFixedDelay({ runCatching { dnsTick() }; runCatching { com.fitzy.apexcleaner.core.Notifier.refresh(this) } }, 15, 15, java.util.concurrent.TimeUnit.SECONDS)
+        ticks += timer.scheduleWithFixedDelay({ runCatching { dnsTick() }; runCatching { com.fitzy.apexcleaner.core.Notifier.refresh(this) } }, 15, 15, java.util.concurrent.TimeUnit.SECONDS)
         if (full) startLimiter()
         // Big ad lists load in the background (and download first if this is the first run).
         Thread({
@@ -168,7 +173,7 @@ class ApexVpnService : VpnService() {
         var lastVisible: Set<String>? = null
         priorityUids = uidsOf(priority)
         // Checked every second so an app you switch to is recognised as "on screen" (and never slowed) almost at once.
-        timer.scheduleWithFixedDelay({
+        ticks += timer.scheduleWithFixedDelay({
             runCatching {
                 // Screen off (TV standby): no usage-log polling; it catches up from lastEvents when the screen returns.
                 val interactive = (getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive
@@ -234,6 +239,7 @@ class ApexVpnService : VpnService() {
                     spoof = cl; st.connected.value = true; st.message.value = null
                     return@Thread
                 } catch (e: com.fitzy.apexcleaner.net.spoof.OvpnException) { err = e.message ?: err }
+                catch (_: LinkageError) { err = "This version of the app is missing the location engine"; break }
             }
             st.message.value = "$err. Using your normal connection."
         }, "apex-spoof").start()
@@ -287,7 +293,7 @@ class ApexVpnService : VpnService() {
                     }
                 }
             }
-        } catch (_: Throwable) { /* tunnel closed */ } finally { stop() }
+        } catch (_: Throwable) { /* tunnel closed */ } finally { if (tun === fd) stop() } // a restarted shield owns a new tunnel
     }
 
     private fun handle(p: ByteArray, engine: FilterEngine, out: FileOutputStream) {
@@ -505,6 +511,7 @@ class ApexVpnService : VpnService() {
 
     private fun stop() {
         runCatching { tunOut = null }
+        ticks.forEach { it.cancel(false) }; ticks.clear()
         running = false; ShieldStats.running.value = false; ShieldStats.limiterOn.value = false; ShieldStats.limiting.value = false; ShieldStats.listNames.value = 0
         runCatching { saveCache() }
         runCatching { spoof?.close() }; spoof = null; spoofWanted = false; com.fitzy.apexcleaner.net.spoof.SpoofState.connected.value = false; bankIps.clear()

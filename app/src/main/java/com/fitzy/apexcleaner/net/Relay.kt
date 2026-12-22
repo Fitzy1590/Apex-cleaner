@@ -133,26 +133,14 @@ class TcpFlow(private val host: RelayHost, private val appIp: ByteArray, private
     private fun reader(s: Socket) {
         try {
             val ins = s.getInputStream()
-            val buf = ByteArray(appMss)
+            // Read in large blocks (fewer system calls during video); deliver() splits them and waits for the window and pacing.
+            val buf = ByteArray(16 * 1024)
             while (st != St.CLOSED) {
-                synchronized(this) {
-                    while (st != St.CLOSED && Packets.diff(ourSeq, appAck) >= minOf(appWin, MAX_WINDOW)) (this as Object).wait(1000)
-                }
-                if (st == St.CLOSED) return
                 val n = ins.read(buf)
                 if (n < 0) break
-                host.pace(host.down, uid, n); downBytes += n
-                synchronized(this) {
-                    if (st == St.CLOSED) return
-                    send(ourSeq, expected, Packets.ACK or Packets.PSH, buf, n)
-                    ourSeq = Packets.add(ourSeq, n)
-                }
+                deliver(buf, n)
             }
-            synchronized(this) {
-                if (st == St.CLOSED) return
-                send(ourSeq, expected, Packets.FIN or Packets.ACK); ourSeq = Packets.add(ourSeq, 1); finSent = true
-                if (finGot) scheduleClose()
-            }
+            finishDown()
         } catch (_: Exception) { synchronized(this) { if (st != St.CLOSED) { send(ourSeq, expected, Packets.RST or Packets.ACK); close() } } }
     }
 

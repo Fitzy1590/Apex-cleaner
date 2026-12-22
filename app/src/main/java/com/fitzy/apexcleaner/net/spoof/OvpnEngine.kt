@@ -16,6 +16,7 @@ class OvpnEngine(private val text: String) {
     @Volatile var alive = false; private set
 
     private var handle = 0L
+    private var pfd: ParcelFileDescriptor? = null
     private var pipeIn: FileInputStream? = null
     private var pipeOut: FileOutputStream? = null
 
@@ -24,10 +25,10 @@ class OvpnEngine(private val text: String) {
         handle = nativeCreate(text)
         val err = nativeConnect(handle)
         if (err != null) { nativeDestroy(handle); handle = 0L; throw OvpnException(err) }
-        val pfd = ParcelFileDescriptor.adoptFd(nativeAppFd(handle))
-        pipeIn = FileInputStream(pfd.fileDescriptor)
-        pipeOut = FileOutputStream(pfd.fileDescriptor)
-        tunnelIp = nativeTunnelIp(handle).split('.').map { it.toInt().toByte() }.toByteArray().takeIf { it.size == 4 }
+        val fd = ParcelFileDescriptor.adoptFd(nativeAppFd(handle)).also { pfd = it }
+        pipeIn = FileInputStream(fd.fileDescriptor)
+        pipeOut = FileOutputStream(fd.fileDescriptor)
+        tunnelIp = runCatching { nativeTunnelIp(handle).split('.').map { it.toInt().toByte() }.toByteArray() }.getOrNull()?.takeIf { it.size == 4 }
         alive = true
         Thread({ readLoop() }, "apex-spoof-engine-rx").apply { isDaemon = true }.start()
     }
@@ -40,10 +41,10 @@ class OvpnEngine(private val text: String) {
 
     fun close() { if (handle != 0L) nativeStop(handle); shut(null) }
 
-    private fun shut(why: String?) {
+    @Synchronized private fun shut(why: String?) {
         if (!alive) return
         alive = false
-        runCatching { pipeIn?.close(); pipeOut?.close() }
+        runCatching { pipeIn?.close(); pipeOut?.close(); pfd?.close() }
         if (handle != 0L) { nativeDestroy(handle); handle = 0L }
         if (why != null) onClosed(why)
     }

@@ -44,6 +44,10 @@ android {
     }
 
     buildTypes {
+        // The shared app is the debug build: not debuggable, so Android can optimise it (smoother, faster).
+        debug {
+            isDebuggable = false
+        }
         release {
             isMinifyEnabled = false
         }
