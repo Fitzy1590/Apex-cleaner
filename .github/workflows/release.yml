@@ -36,8 +36,20 @@ jobs:
           N=$(git rev-list --count HEAD)
           echo "APEX_VERSION_CODE=$N" >> "$GITHUB_ENV"
           echo "VERSION=v1.0.$N" >> "$GITHUB_ENV"
+      - name: Load the private signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.APEX_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.APEX_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Signing secrets are missing, so nothing is released. See docs/signing/README.md"
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/apex.p12"
+          echo "APEX_KEYSTORE_FILE=$RUNNER_TEMP/apex.p12" >> "$GITHUB_ENV"
       - name: Check and build
         env:
+          APEX_KEYSTORE_PASSWORD: ${{ secrets.APEX_KEYSTORE_PASSWORD }}
           APEX_ENGINE_DEPS: ${{ runner.temp }}/deps
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
         run: ./gradlew check assembleDebug

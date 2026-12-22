@@ -21,13 +21,14 @@ android {
         versionName = "1.0.$code"
     }
 
-    // A fixed test-signing key, so every build can update the one before it. Not for a store release.
+    // CI passes the private key in from GitHub secrets. Without it (local and PR checks) the public test key is used.
     signingConfigs {
         getByName("debug") {
-            storeFile = file("apex-test.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+            val own = System.getenv("APEX_KEYSTORE_FILE")
+            storeFile = file(own ?: "apex-test.keystore")
+            storePassword = if (own != null) System.getenv("APEX_KEYSTORE_PASSWORD") else "android"
+            keyAlias = if (own != null) "apex" else "androiddebugkey"
+            keyPassword = storePassword
         }
     }
 
