@@ -3,9 +3,11 @@
 #include <jni.h>
 #include <sys/socket.h>
 #include <unistd.h>
-#include <atomic>
+#include <chrono>
+#include <condition_variable>
 #include <mutex>
 #include <string>
+#include <thread>
 #include "client/ovpncli.hpp"
 
 using namespace openvpn::ClientAPI;
@@ -26,9 +28,24 @@ class ApexClient : public OpenVPNClient {
     int app_fd = -1;     // Kotlin side of the packet pipe
     std::string tunnel_ip;
     std::string last_event;
+    std::mutex mu;
+    std::condition_variable cv;
+    bool connected = false;
+    bool done = false;
 
     bool pause_on_connection_timeout() override { return false; }
-    void event(const Event &ev) override { if (ev.error) last_event = ev.name + ": " + ev.info; }
+    void event(const Event &ev) override {
+        bool lost = false;
+        {
+            std::lock_guard<std::mutex> lock(mu);
+            if (ev.error) last_event = ev.name + ": " + ev.info;
+            if (ev.name == "CONNECTED") connected = true;
+            // A reconnect may change the tunnel address, so end the session and let the app report it.
+            lost = connected && ev.name == "RECONNECTING";
+        }
+        cv.notify_all();
+        if (lost) stop();
+    }
     void acc_event(const AppCustomControlMessageEvent &) override {}
     void log(const LogInfo &) override {}
     void external_pki_cert_request(ExternalPKICertRequest &) override {}
@@ -38,6 +55,7 @@ class ApexClient : public OpenVPNClient {
         return protect_fd(static_cast<int>(socket));
     }
 
+    bool tun_builder_new() override { return true; }  // the base class says no
     int tun_builder_establish() override {
         int sv[2];
         if (socketpair(AF_UNIX, SOCK_DGRAM, 0, sv) != 0) return -1;
@@ -57,8 +75,9 @@ class ApexClient : public OpenVPNClient {
 
 struct Handle {
     ApexClient client;
-    std::mutex mu;
-    bool started = false;
+    std::thread worker;  // connect() only returns when the session ends
+    bool bad_profile = false;
+    bool fd_adopted = false;
 };
 }  // namespace
 
@@ -80,11 +99,12 @@ JNIEXPORT jlong JNICALL Java_com_fitzy_apexcleaner_net_spoof_OvpnEngine_nativeCr
     auto *h = new Handle();
     Config cfg;
     cfg.content = text;
+    cfg.connTimeout = 20;
     env->ReleaseStringUTFChars(profile, text);
     EvalConfig ev = h->client.eval_config(cfg);
     if (ev.error) {
         h->client.last_event = ev.message;
-        h->started = false;
+        h->bad_profile = true;
     }
     return reinterpret_cast<jlong>(h);
 }
@@ -92,17 +112,29 @@ JNIEXPORT jlong JNICALL Java_com_fitzy_apexcleaner_net_spoof_OvpnEngine_nativeCr
 // Blocks while connecting. Returns null on success, or a plain error string.
 JNIEXPORT jstring JNICALL Java_com_fitzy_apexcleaner_net_spoof_OvpnEngine_nativeConnect(JNIEnv *env, jclass, jlong ptr) {
     auto *h = reinterpret_cast<Handle *>(ptr);
-    if (!h->client.last_event.empty() && !h->started) {
-        return env->NewStringUTF(h->client.last_event.c_str());
-    }
-    Status st = h->client.connect();
-    if (st.error) return env->NewStringUTF((st.message.empty() ? st.status : st.message).c_str());
-    h->started = true;
-    return nullptr;
+    ApexClient &c = h->client;
+    if (h->bad_profile) return env->NewStringUTF(c.last_event.c_str());
+    h->worker = std::thread([&c] {
+        Status st = c.connect();
+        {
+            std::lock_guard<std::mutex> lock(c.mu);
+            if (st.error) c.last_event = st.message.empty() ? st.status : st.message;
+            c.done = true;
+        }
+        if (c.app_fd >= 0) shutdown(c.app_fd, SHUT_RDWR);  // wakes the Kotlin reader
+        c.cv.notify_all();
+        if (g_vm) g_vm->DetachCurrentThread();  // attached by protect_fd
+    });
+    std::unique_lock<std::mutex> lock(c.mu);
+    c.cv.wait_for(lock, std::chrono::seconds(30), [&c] { return c.connected || c.done; });
+    if (c.connected && !c.done) return nullptr;
+    return env->NewStringUTF(c.last_event.empty() ? "Relay did not answer in time" : c.last_event.c_str());
 }
 
 JNIEXPORT jint JNICALL Java_com_fitzy_apexcleaner_net_spoof_OvpnEngine_nativeAppFd(JNIEnv *, jclass, jlong ptr) {
-    return reinterpret_cast<Handle *>(ptr)->client.app_fd;
+    auto *h = reinterpret_cast<Handle *>(ptr);
+    h->fd_adopted = true;
+    return h->client.app_fd;
 }
 
 JNIEXPORT jstring JNICALL Java_com_fitzy_apexcleaner_net_spoof_OvpnEngine_nativeTunnelIp(JNIEnv *env, jclass, jlong ptr) {
@@ -114,7 +146,13 @@ JNIEXPORT void JNICALL Java_com_fitzy_apexcleaner_net_spoof_OvpnEngine_nativeSto
 }
 
 JNIEXPORT void JNICALL Java_com_fitzy_apexcleaner_net_spoof_OvpnEngine_nativeDestroy(JNIEnv *, jclass, jlong ptr) {
-    delete reinterpret_cast<Handle *>(ptr);
+    auto *h = reinterpret_cast<Handle *>(ptr);
+    if (h->worker.joinable()) {
+        h->client.stop();
+        h->worker.join();
+    }
+    if (!h->fd_adopted && h->client.app_fd >= 0) close(h->client.app_fd);
+    delete h;
 }
 
 }  // extern "C"

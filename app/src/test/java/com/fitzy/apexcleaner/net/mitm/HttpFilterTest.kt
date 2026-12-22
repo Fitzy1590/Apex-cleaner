@@ -19,6 +19,11 @@ class HttpFilterTest {
         assertTrue(o.contains("Accept-Encoding: identity")); assertFalse(o.contains("gzip")); assertEquals("GET", s.methods.peek())
     }
 
+    @Test fun scriptsAndImagesKeepCompression() {
+        val o = run(false, HttpShared(), "GET /a.js HTTP/1.1\r\nHost: e.com\r\nAccept: */*\r\nAccept-Encoding: gzip, br\r\n\r\n")
+        assertTrue(o.contains("Accept-Encoding: gzip, br"))
+    }
+
     @Test fun requestBodyPassesThroughAndNextRequestIsSeen() {
         val s = HttpShared()
         val o = run(false, s, "POST /p HTTP/1.1\r\nHost: e\r\nContent-Length: 5\r\n\r\nhelloGET /b HTTP/1.1\r\nHost: e\r\n\r\n")
