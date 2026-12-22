@@ -33,8 +33,9 @@ android {
 
     if (engineDeps != null) {
         defaultConfig {
-            ndk { abiFilters += "arm64-v8a" }
             externalNativeBuild {
+                // Build the engine for arm64 only. Not ndk.abiFilters: that would stop 32-bit TVs installing the app.
+                cmake { abiFilters += "arm64-v8a" }
                 cmake { arguments += listOf("-DCMAKE_PREFIX_PATH=$engineDeps/arm64-android", "-DVCPKG_INSTALLED_DIR=$engineDeps", "-DANDROID_STL=c++_static") }
             }
         }
