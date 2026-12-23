@@ -11,6 +11,16 @@ object NightlyRules {
     fun canRun(plugged: Boolean, batteryPct: Int, screenOn: Boolean, idleMinutes: Long): Boolean =
         plugged && batteryPct > MIN_BATTERY && !screenOn && idleMinutes >= MIN_IDLE_MINUTES
 
+    /**
+     * Minutes the screen has been off. A cold process has seen no screen-off event ([screenOffSince] is 0); the job only
+     * starts when Android reports the device idle, so that counts as idle long enough.
+     */
+    fun idleMinutes(screenOn: Boolean, screenOffSince: Long, now: Long): Long = when {
+        screenOn -> 0L
+        screenOffSince == 0L -> MIN_IDLE_MINUTES
+        else -> (now - screenOffSince) / 60_000
+    }
+
     /** Milliseconds from [now] until the next 3:00 AM. */
     fun delayToNextThreeAm(now: Calendar): Long {
         val next = (now.clone() as Calendar).apply {

@@ -22,9 +22,10 @@ class DeepCleanWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(
         val b = applicationContext.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
         val pct = b?.let { it.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, 0) * 100 / it.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100) } ?: 0
         val plugged = (b?.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
-        val idleMin = if (PowerPolicy.screenOn || PowerPolicy.screenOffSince == 0L) 0L
-            else (System.currentTimeMillis() - PowerPolicy.screenOffSince) / 60_000
-        if (!NightlyRules.canRun(plugged, pct, PowerPolicy.screenOn, idleMin)) return Result.retry()
+        // Ask Android: the remembered flag starts as "on" when the job itself started the app.
+        val screenOn = (applicationContext.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager).isInteractive
+        val idleMin = NightlyRules.idleMinutes(screenOn, PowerPolicy.screenOffSince, System.currentTimeMillis())
+        if (!NightlyRules.canRun(plugged, pct, screenOn, idleMin)) return Result.retry()
         SafeCleaner(applicationContext).clean()
         return Result.success()
     }

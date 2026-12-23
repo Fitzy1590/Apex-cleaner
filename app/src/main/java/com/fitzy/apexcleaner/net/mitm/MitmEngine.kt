@@ -49,7 +49,7 @@ object MitmEngine {
         if (s == null || c == null) {
             s = KeyStoreSigner(ALIAS)
             val f = File(ctx.filesDir, FILE)
-            c = runCatching { java.security.cert.CertificateFactory.getInstance("X.509").generateCertificate(f.inputStream()) as X509Certificate }.getOrNull()
+            c = runCatching { f.inputStream().use { java.security.cert.CertificateFactory.getInstance("X.509").generateCertificate(it) } as X509Certificate }.getOrNull()
                 ?.takeIf { it.publicKey == s.publicKey }
             if (c == null) { c = CertAuthority.createCa(s); f.writeText(CertAuthority.pem(c)) }
             signer = s; ca = c; contexts.clear()

@@ -153,6 +153,8 @@ class ActionReceiver : BroadcastReceiver() {
                     else -> null
                 }
                 if (msg != null) Notifier.postResult(context, msg)
+            } catch (e: Exception) {
+                DiagLog.log(context, "notification", "${intent.action} failed: ${e.javaClass.simpleName} ${e.message}")
             } finally {
                 pending.finish()
             }

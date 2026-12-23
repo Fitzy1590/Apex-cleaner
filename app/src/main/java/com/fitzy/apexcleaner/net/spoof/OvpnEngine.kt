@@ -39,7 +39,7 @@ class OvpnEngine(private val text: String) {
         return runCatching { pipeOut!!.write(ip); true }.getOrElse { shut("Relay connection lost"); false }
     }
 
-    fun close() { if (handle != 0L) nativeStop(handle); shut(null) }
+    @Synchronized fun close() { if (handle != 0L) nativeStop(handle); shut(null) }
 
     @Synchronized private fun shut(why: String?) {
         if (!alive) return

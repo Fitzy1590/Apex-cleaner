@@ -124,27 +124,38 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         ChargeEngine.update(ctx, force = true)
         val health = HealthMonitor(ctx).read()
         val scan = SafeCleaner(ctx).scan()
-        _state.value = _state.value.copy(health = health, scan = scan, apps = loadApps(), filesAccess = hasFilesAccess(), otherCacheBytes = OtherAppCaches.clearableBytes(ctx), missing = Permissions.missing(ctx), helper = ShizukuBridge.state(ctx), breakdown = com.fitzy.apexcleaner.core.CacheBreakdown.scan(ctx))
+        // Read everything first, then update in one step, so changes made meanwhile (shield switch, messages) are kept.
+        val apps = loadApps()
+        val others = OtherAppCaches.clearableBytes(ctx)
+        val missing = Permissions.missing(ctx)
+        val helper = ShizukuBridge.state(ctx)
+        val breakdown = com.fitzy.apexcleaner.core.CacheBreakdown.scan(ctx)
+        _state.update { it.copy(health = health, scan = scan, apps = apps, filesAccess = hasFilesAccess(), otherCacheBytes = others, missing = missing, helper = helper, breakdown = breakdown) }
     }
 
     fun clean() = launchBusy {
         val r = SafeCleaner(ctx).clean()
         val others = OtherAppCaches.clear(ctx)
         val health = HealthMonitor(ctx).read()
-        _state.value = _state.value.copy(
-            health = health,
-            scan = SafeCleaner(ctx).scan(),
-            otherCacheBytes = OtherAppCaches.clearableBytes(ctx),
-            message = "Freed ${formatBytes(r.totalBytes + others)} " +
-                "(${formatBytes(others)} from other apps' caches). Your apps, logins and settings were not touched.",
-        )
+        val scan = SafeCleaner(ctx).scan()
+        val left = OtherAppCaches.clearableBytes(ctx)
+        _state.update {
+            it.copy(
+                health = health,
+                scan = scan,
+                otherCacheBytes = left,
+                message = "Freed ${formatBytes(r.totalBytes + others)} " +
+                    "(${formatBytes(others)} from other apps' caches). Your apps, logins and settings were not touched.",
+            )
+        }
     }
 
     fun updateLists() = launchBusy {
         val n = com.fitzy.apexcleaner.net.FilterLists.update(ctx)
         if (n > 0) com.fitzy.apexcleaner.net.ShieldRules.reloadLists(ctx)
         val total = com.fitzy.apexcleaner.net.FilterLists.count(ctx)
-        _state.value = _state.value.copy(listDomains = total, message = if (n == 0) "Could not download the ad lists. Check your connection and try again." else "Ad lists updated: $total names..")
+        val msg = if (n == 0) "Could not download the ad lists. Check your connection and try again." else "Ad lists updated: $total names."
+        _state.update { it.copy(listDomains = total, message = msg) }
     }
 
     fun setRule(domain: String, rule: com.fitzy.apexcleaner.net.Rule?) {
@@ -202,26 +213,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun boost() = launchBusy {
         val msg = Actions.boost(ctx)
-        _state.value = _state.value.copy(health = HealthMonitor(ctx).read(), message = msg)
+        val health = HealthMonitor(ctx).read()
+        _state.update { it.copy(health = health, message = msg) }
     }
 
     fun coolDown() = launchBusy {
-        _state.value = _state.value.copy(message = Actions.coolDown(ctx))
+        val msg = Actions.coolDown(ctx)
+        _state.update { it.copy(message = msg) }
     }
 
     fun toggleProtected(pkg: String) {
         store.toggle(pkg)
-        _state.value = _state.value.copy(apps = _state.value.apps.map {
+        _state.update { st -> st.copy(apps = st.apps.map {
             if (it.pkg == pkg) it.copy(protectedByUser = !it.protectedByUser) else it
-        })
+        }) }
     }
 
-    fun dismissMessage() { _state.value = _state.value.copy(message = null) }
+    fun dismissMessage() { _state.update { it.copy(message = null) } }
 
     private fun launchBusy(block: suspend () -> Unit) {
         viewModelScope.launch {
             _state.update { it.copy(busy = true) }
-            try { withContext(Dispatchers.IO) { block() } } finally { _state.update { it.copy(busy = false) } }
+            try { withContext(Dispatchers.IO) { block() } }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) {
+                com.fitzy.apexcleaner.core.DiagLog.log(ctx, "app", "action failed: ${e.javaClass.simpleName} ${e.message}")
+                _state.update { it.copy(message = "That did not finish. Please try again.") }
+            } finally { _state.update { it.copy(busy = false) } }
         }
     }
 
