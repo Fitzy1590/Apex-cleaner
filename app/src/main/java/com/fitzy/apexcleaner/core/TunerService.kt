@@ -49,6 +49,7 @@ class TunerService : Service() {
             startForeground(Notifier.ID_SERVICE, n)
         }
         running = true
+        PowerPolicy.screenOn = (getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isInteractive
         ScreenStateReceiver.register(this, screenReceiver)
         PowerEventReceiver.register(this, powerReceiver)
         handler.post(tick)

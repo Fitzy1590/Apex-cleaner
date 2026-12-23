@@ -1,6 +1,16 @@
 # Architecture: Location spoof (planned, Phase 1 blueprint)
 
-Package `com.fitzy.apexcleaner`. Nothing here is built yet. Not device-tested; no device available to the build threads.
+Package `com.fitzy.apexcleaner`. The location spoof below is built (PRs 36, 39, 41, 43) with the OpenVPN 3 engine; the plan text is kept for its reasons. Not device-tested.
+
+## Module map, state and contracts
+| Area | State it owns | Contract |
+|---|---|---|
+| `ui/MainViewModel` | `StateFlow<UiState>` | Change only with `_state.update`; read slow data first, then update. |
+| `core/` cleaner | SharedPreferences `settings`, `whitelist`, `perf_tools` | Deletes only through `PathGuard`; exclusion list wins everywhere. |
+| `net/ApexVpnService` | `ShieldStats` flows, one TUN | Start and stop by intent; a stop during a start wins. Packets are paced, never dropped. |
+| `net/spoof/` | `SpoofState` (memory only) | Engine calls are synchronized; a dead relay falls back to the normal connection. |
+| `core/ShellFileService` (helper) | none | AIDL `IShellFiles`; re-checks every path and package itself. |
+| GitHub releases API | none | `UpdateChecker`: tag `v1.0.N`, first `.apk` asset, N above installed. |
 
 ## What exists today (audited 2026-12-21)
 - `net/ApexVpnService` owns the one TUN. `net/Relay.kt` (`TcpFlow`, UDP) terminates app flows in user space and opens real sockets (`keepOutside`/`protect`). `net/Packets.kt` parses IP/TCP/UDP.

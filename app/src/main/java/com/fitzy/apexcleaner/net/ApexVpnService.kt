@@ -42,6 +42,8 @@ object ShieldStats {
 class ApexVpnService : VpnService() {
     @Volatile private var tun: ParcelFileDescriptor? = null
     @Volatile private var running = false
+    /** Set by a stop request so a start still in progress does not leave the shield on. */
+    @Volatile private var stopRequested = false
     // Lookups mostly wait on the network: enough threads that slow ones never hold up cached answers; idle threads exit.
     private val pool = java.util.concurrent.ThreadPoolExecutor(32, 32, 30, java.util.concurrent.TimeUnit.SECONDS,
         java.util.concurrent.LinkedBlockingQueue<Runnable>()).apply { allowCoreThreadTimeOut(true) }
@@ -75,8 +77,9 @@ class ApexVpnService : VpnService() {
     @Volatile private var home: Set<String> = emptySet()
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) { if (!intent.getBooleanExtra(EXTRA_KEEP_SPOOF, false)) com.fitzy.apexcleaner.net.spoof.SpoofState.wanted.value = false; stop(); return START_NOT_STICKY }
-        runCatching { starter.execute { synchronized(life) { if (!running) runCatching { start() }.onFailure { ShieldStats.failure.value = FAIL_TEXT; stop() } } } }
+        if (intent?.action == ACTION_STOP) { if (!intent.getBooleanExtra(EXTRA_KEEP_SPOOF, false)) com.fitzy.apexcleaner.net.spoof.SpoofState.wanted.value = false; stopRequested = true; stop(); return START_NOT_STICKY }
+        stopRequested = false
+        runCatching { starter.execute { synchronized(life) { if (!running) runCatching { start() }.onFailure { ShieldStats.failure.value = FAIL_TEXT; stop() }; if (stopRequested) stop() } } }
         return START_STICKY
     }
 

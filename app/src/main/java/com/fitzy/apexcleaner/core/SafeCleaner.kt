@@ -73,10 +73,12 @@ class SafeCleaner(private val context: Context) {
         // Layer 3: other apps' own cache folders, only when the optional Shizuku helper is on.
         // Apps the user or system protects are skipped; PathGuard approves every file.
         if (ShizukuBridge.isReady(context)) {
-            val protectedApps = ProtectedApps(context, WhitelistStore(context))
+            // Built once: working it out asks Android many questions, too slow to repeat for every app.
+            val store = WhitelistStore(context)
+            val protectedApps = ProtectedApps(context, store).automatic() + store.all()
             ShizukuBridge.withService(context) { svc ->
                 for (pkg in svc.cachePackages()) {
-                    if (protectedApps.isProtected(pkg)) continue
+                    if (pkg in protectedApps) continue
                     val approved = svc.cacheFiles(pkg).mapNotNull { line ->
                         val size = line.substringBefore('\t').toLongOrNull() ?: return@mapNotNull null
                         File(line.substringAfter('\t')).takeIf { PathGuard.mayDeleteInOtherAppCache(it) }?.let { it to size }

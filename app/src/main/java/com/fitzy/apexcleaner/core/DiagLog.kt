@@ -17,7 +17,7 @@ object DiagLog {
     fun enabled(ctx: Context) = ctx.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("diag_log", false)
     fun setEnabled(ctx: Context, on: Boolean) = ctx.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putBoolean("diag_log", on).apply()
 
-    private val secret = Regex("(?i)(token|passw\\w*|secret|cookie|swid|espn_s2|api[_-]?key|authorization|bearer)(\\s*[=:]\\s*)\\S+")
+    private val secret = Regex("(?i)(token|passw\\w*|secret|cookie|swid|espn_s2|api[_-]?key|authorization|bearer)(\\s*[=:]\\s*(?:(?:bearer|basic)\\s+)?)\\S+")
     private val longBlob = Regex("[A-Za-z0-9+/=_-]{32,}")
 
     /** Removes anything that looks like a password, token, cookie or key. */

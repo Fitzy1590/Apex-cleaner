@@ -13,7 +13,12 @@
       "Read(dist/**)",
       "Read(**/*.lock)",
       "Read(./.env*)",
-      "Read(*.lock)"
+      "Read(*.lock)",
+      "Read(**/*.p12)",
+      "Read(**/*.keystore)",
+      "Read(Library/**)",
+      "Read(Temp/**)",
+      "Edit(.github/workflows/**)"
     ]
   },
   "hooks": {
