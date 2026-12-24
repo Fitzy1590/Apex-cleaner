@@ -1,24 +1,10 @@
-# Apex Shield ad elimination suite: voting card (2026-11-30)
+# Voting card: Apex look and UX overhaul (2026-12-24)
+Mock screens: `VOTING_CARD.html` (phone Home, Shield, Settings and TV Home for each look). CHOSEN 2026-12-24: 1.
 
-Visual version: `VOTING_CARD.html` in the project root.
+- [ ] 0. Current look (baseline)
+- [x] 1. Obsidian Crest (recommended): Outfit / Inter / JetBrains Mono. `#0B0E14` `#121722` `#34E37E` `#00F2FE` `#F59E0B`. The Neon Tile shield and bolt become the storage, memory and battery gauge. 16dp corners.
+- [ ] 2. Summit Survey: Overpass / Noto Sans / Space Mono. `#13262B` `#1C373C` `#EDE6D3` `#FF7A3D` `#A9CF93`. Storage as a contour map, top blocked trackers as peaks. 4dp corners.
+- [ ] 3. Breaker Board: Barlow Condensed / Barlow / JetBrains Mono. `#1B1C1E` `#2B2D30` `#FFC700` `#F1EEE6` `#3DDC84`. Tools as labelled breakers, readings as block meters. 2dp corners.
+- [ ] 4. Clear Ledger: Schibsted Grotesk / Inter / Space Mono. `#FFFFFF` `#F1F1EE` `#111111` `#D7261E` `#6A6A66`. One huge figure on ruled lines, black version on TV. Square corners.
 
-Most of the brief already exists (see FEATURE_PROGRESS.md). Not rebuilt: DNS shield + trie, speed pacing, banking/clock/DRM/alarm skip, cache breakdown, 3 AM clean, TV focus, browser page cleaner.
-
-## Question 1: what to add
-- [ ] **1 (recommended): Option A.** Block port 853 + HaGeZi DoH/VPN bypass list; add EasyList cosmetic rules and a small script helper to the browser page cleaner (browsers only, off by default).
-- [ ] **2: Option B.** Nothing new.
-
-## Question 2: HTTPS reading inside Sofascore / Yahoo Fantasy apps
-Apps ignore user-installed certificates (Android 7+) and often check the server themselves; their banners are native, not web pages.
-- [ ] **1 (recommended): skip.** Browsers only (kept from 26 Nov).
-- [ ] **2: rooted phones only, experimental switch.**
-
-## Question 3: engine (framework swap)
-- [ ] **1 (recommended): keep current engine** (as voted 22 Nov).
-- [ ] **2: switch to compiled Rust engine.**
-
-## Question 4: app id
-- [ ] **1 (recommended): keep `com.fitzy.apexcleaner`** (updates install in place).
-- [ ] **2: rename to `com.fitzy.apexshield`** (uninstall first, lose settings).
-
-Reply like `1, 1, 1, 1`.
+Hybrids are welcome, for example "1's colours with 3's switches".

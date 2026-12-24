@@ -13,14 +13,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Switch
 import com.fitzy.apexcleaner.ui.theme.ApexSwitch
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.fitzy.apexcleaner.ui.theme.ApexCard
+import com.fitzy.apexcleaner.ui.theme.QuietButton
+import com.fitzy.apexcleaner.ui.theme.ToolButton
+import com.fitzy.apexcleaner.ui.theme.Blurb
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,16 +59,14 @@ import kotlinx.coroutines.withContext
 fun StorageGuardCard(freePct: Int, freeBytes: Long, busy: Boolean, onClean: () -> Unit) {
     val level = PerfRules.storageLevel(freePct)
     val tint = when (level) { StorageLevel.Good -> Accent; StorageLevel.Low -> Warn; StorageLevel.Critical -> Bad }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Storage health", style = MaterialTheme.typography.titleMedium)
             Text("$freePct% free (${formatBytes(freeBytes)})", style = MaterialTheme.typography.headlineSmall, color = tint)
-            Box(Modifier.fillMaxWidth().height(8.dp).background(Color(0x33808080), RoundedCornerShape(4.dp))) {
-                Box(Modifier.fillMaxWidth((freePct.coerceIn(0, 100)) / 100f).height(8.dp).background(tint, RoundedCornerShape(4.dp)))
-            }
+            LevelBar(100 - freePct, tint)
             Text(PerfRules.storageMessage(level), style = MaterialTheme.typography.bodySmall)
             if (level != StorageLevel.Good) {
-                Button(onClick = onClean, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Free up space") }
+                ToolButton(onClick = onClean, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Free up space") }
             }
         }
     }
@@ -77,7 +75,7 @@ fun StorageGuardCard(freePct: Int, freeBytes: Long, busy: Boolean, onClean: () -
 @Composable
 private fun UsageAccessButton() {
     val ctx = LocalContext.current
-    Button(onClick = { PerfTools.openUsageAccess(ctx) }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Allow usage access") }
+    ToolButton(onClick = { PerfTools.openUsageAccess(ctx) }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Allow usage access") }
 }
 
 /** B) Sleepy Apps: apps unused for 30+ days drop to Android's "rarely used" level. Nothing is closed. */
@@ -97,10 +95,10 @@ fun SleepyAppsCard(helper: HelperState) {
             PerfRules.sleepy(PerfTools.installedApps(ctx, false), PerfTools.protectedSet(ctx), System.currentTimeMillis())
         }
     }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Sleepy apps", style = MaterialTheme.typography.titleMedium)
-            Text("Apps you have not opened in 30+ days are set to Android's \"rarely used\" level, so they stop waking the phone. Nothing is closed. Alarm, clock and timer apps, widgets, media, banking and your protected apps are always skipped. Some alerts from those apps may arrive later.", style = MaterialTheme.typography.bodySmall)
+            Blurb("Apps you have not opened in 30+ days are set to Android's \"rarely used\" level, so they stop waking the phone. Nothing is closed. Alarm, clock and timer apps, widgets, media, banking and your protected apps are always skipped. Some alerts from those apps may arrive later.")
             if (!usage) {
                 UsageAccessButton()
             } else if (helper != HelperState.Ready) {
@@ -124,7 +122,7 @@ fun SleepyAppsCard(helper: HelperState) {
                     list.take(6).forEach { a -> Text("${a.label}: ${PerfRules.idleDays(a, System.currentTimeMillis())} days unused", style = MaterialTheme.typography.bodyMedium) }
                     if (list.size > 6) Text("and ${list.size - 6} more", style = MaterialTheme.typography.bodySmall)
                     if (list.isEmpty()) Text("No apps qualify right now.")
-                    else Button(onClick = {
+                    else ToolButton(onClick = {
                         working = true; note = "Working. This can take a minute or two for many apps."
                         scope.launch(Dispatchers.Main) {
                             val n = withContext(Dispatchers.IO) { PerfTools.sleep(ctx, list.map { it.pkg }, level) }
@@ -133,7 +131,7 @@ fun SleepyAppsCard(helper: HelperState) {
                         }
                     }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text(if (working) "Working…" else if (level == "restricted") "Put ${list.size} apps into deep sleep" else "Put ${list.size} apps to sleep") }
                 }
-                if (sleeping > 0) OutlinedButton(onClick = {
+                if (sleeping > 0) QuietButton(onClick = {
                     working = true
                     scope.launch(Dispatchers.Main) {
                         val n = withContext(Dispatchers.IO) { PerfTools.wake(ctx) }
@@ -159,13 +157,13 @@ fun DebloatCard(helper: HelperState) {
     var offCount by remember { mutableIntStateOf(DebloatTools.turnedOff(ctx).size) }
     fun rescan() = scope.launch(Dispatchers.Main) { items = withContext(Dispatchers.IO) { DebloatTools.scan(ctx) } }
 
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Debloater", style = MaterialTheme.typography.titleMedium)
-            Text("Scans the apps that came with your phone. Only a short list of known extras (for example Facebook and Netflix preinstalls) can be turned off. Turning off hides the app; nothing is uninstalled and \"Turn back on\" undoes it. Calls, messages, keyboard, launcher, clock, alarms, push and anything protected are never offered.", style = MaterialTheme.typography.bodySmall)
+            Blurb("Scans the apps that came with your phone. Only a short list of known extras (for example Facebook and Netflix preinstalls) can be turned off. Turning off hides the app; nothing is uninstalled and \"Turn back on\" undoes it. Calls, messages, keyboard, launcher, clock, alarms, push and anything protected are never offered.")
             val list = items
             if (list == null) {
-                Button(onClick = { rescan() }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Scan phone apps") }
+                ToolButton(onClick = { rescan() }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Scan phone apps") }
             } else {
                 val safe = list.filter { it.verdict == DebloatRules.Verdict.SAFE && !it.off }
                 Text("${safe.size} safe to turn off · ${list.count { it.verdict == DebloatRules.Verdict.CHECK }} to check first (not offered) · ${list.count { it.verdict == DebloatRules.Verdict.KEEP }} keep on", style = MaterialTheme.typography.bodyMedium)
@@ -174,9 +172,9 @@ fun DebloatCard(helper: HelperState) {
                 }
                 if (safe.isNotEmpty()) {
                     if (helper != HelperState.Ready) Text("Turning off needs the helper app running (see Storage tab).", style = MaterialTheme.typography.bodySmall)
-                    else Button(onClick = { confirm = true }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text(if (working) "Working…" else "Turn off ${safe.size} safe app(s)") }
+                    else ToolButton(onClick = { confirm = true }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text(if (working) "Working…" else "Turn off ${safe.size} safe app(s)") }
                 }
-                if (offCount > 0) OutlinedButton(onClick = {
+                if (offCount > 0) QuietButton(onClick = {
                     working = true
                     scope.launch(Dispatchers.Main) {
                         val n = withContext(Dispatchers.IO) { DebloatTools.turnBackOn(ctx) }
@@ -222,18 +220,18 @@ fun StopAppsCard(helper: HelperState) {
     var ask by remember { mutableStateOf("") }
     LaunchedEffect(helper) { apps = withContext(Dispatchers.IO) { PerfTools.stoppable(ctx) } }
     val list = apps.orEmpty()
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Stop apps", style = MaterialTheme.typography.titleMedium)
-            Text("Stops every app you installed that is running in the background, using Android's own Force stop. Apps in your Protected apps list below are never touched, and neither are alarm, clock and timer apps, keyboards, launchers, widgets, media, banking and the helper. Stopped apps start again when you open them.", style = MaterialTheme.typography.bodySmall)
+            Blurb("Stops every app you installed that is running in the background, using Android's own Force stop. Apps in your Protected apps list below are never touched, and neither are alarm, clock and timer apps, keyboards, launchers, widgets, media, banking and the helper. Stopped apps start again when you open them.")
             if (helper != HelperState.Ready) {
                 Text("Needs the helper app running (see Storage tab).", style = MaterialTheme.typography.bodySmall)
             } else {
                 Text(if (apps == null) "Checking…" else "${list.size} apps would be stopped. Switch on an app in Protected apps to keep it running.", style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = { ask = "stop" }, enabled = !working && list.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text(if (working) "Working…" else "Stop all ${list.size} apps now") }
+                ToolButton(onClick = { ask = "stop" }, enabled = !working && list.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text(if (working) "Working…" else "Stop all ${list.size} apps now") }
                 Text("Stop apps starting by themselves: tells Android not to let these apps run or launch in the background (it is Android's \"Restricted\" battery setting). Chat and email alerts from them may arrive late, so protect those apps first.", style = MaterialTheme.typography.bodySmall)
-                OutlinedButton(onClick = { ask = "block" }, enabled = !working && list.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Stop ${list.size} apps from auto-starting") }
-                if (blocked > 0) OutlinedButton(onClick = {
+                QuietButton(onClick = { ask = "block" }, enabled = !working && list.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Stop ${list.size} apps from auto-starting") }
+                if (blocked > 0) QuietButton(onClick = {
                     working = true
                     scope.launch(Dispatchers.Main) {
                         val n = withContext(Dispatchers.IO) { PerfTools.allowAutoStart(ctx) }
@@ -267,17 +265,18 @@ fun StopAppsCard(helper: HelperState) {
 }
 
 /** C) Smoothness levels: Normal, Snappy (half-length animations) or Instant (none). Needs the helper. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SmoothnessCard() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var level by remember { mutableStateOf(AppSettings.smoothLevel(ctx)) }
     var note by remember { mutableStateOf("") }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Smoothness", style = MaterialTheme.typography.titleMedium)
-            Text("Changes how long slides and fades take, so apps feel quicker. Needs the helper app running. Your old speeds are saved and restored with Normal. Clocks and alarms are not touched.", style = MaterialTheme.typography.bodySmall)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Blurb("Changes how long slides and fades take, so apps feel quicker. Needs the helper app running. Your old speeds are saved and restored with Normal. Clocks and alarms are not touched.")
+            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("normal" to "Normal", "snappy" to "Snappy", "instant" to "Instant").forEach { (key, label) ->
                     val pick = {
                         scope.launch(Dispatchers.Main) {
@@ -287,7 +286,7 @@ fun SmoothnessCard() {
                         Unit
                     }
                     val m = Modifier.weight(1f).heightIn(min = 44.dp)
-                    if (level == key) Button(onClick = pick, modifier = m) { Text(label) } else OutlinedButton(onClick = pick, modifier = m) { Text(label) }
+                    if (level == key) ToolButton(onClick = pick, modifier = m) { Text(label, maxLines = 1) } else QuietButton(onClick = pick, modifier = m) { Text(label, maxLines = 1) }
                 }
             }
             if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall)
@@ -302,10 +301,10 @@ fun HungryAppsCard() {
     val usage = PerfTools.usageGranted(ctx)
     var list by remember { mutableStateOf<List<HungryApp>?>(null) }
     LaunchedEffect(usage) { if (usage) list = withContext(Dispatchers.IO) { PerfTools.hungry(ctx) } }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Hungry apps, last 7 days", style = MaterialTheme.typography.titleMedium)
-            Text("Apps that used data or started background services while you were not using them. Apex never limits anything here: tap Settings to decide in Android.", style = MaterialTheme.typography.bodySmall)
+            Blurb("Apps that used data or started background services while you were not using them. Apex never limits anything here: tap Settings to decide in Android.")
             if (!usage) UsageAccessButton()
             else {
                 val l = list
@@ -317,7 +316,7 @@ fun HungryAppsCard() {
                             Text(a.label, style = MaterialTheme.typography.titleSmall)
                             Text("${formatBytes(a.backgroundBytes)} in the background, ${a.serviceStarts} background starts: ${PerfRules.hungryLevel(a.backgroundBytes)}", style = MaterialTheme.typography.bodySmall)
                         }
-                        OutlinedButton(onClick = { PerfTools.openAppSettings(ctx, a.pkg) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Settings") }
+                        QuietButton(onClick = { PerfTools.openAppSettings(ctx, a.pkg) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Settings") }
                     }
                 }
             }
@@ -336,7 +335,7 @@ fun ForgottenAppsCard() {
             PerfRules.forgotten(PerfTools.installedApps(ctx, true), PerfTools.protectedSet(ctx), System.currentTimeMillis())
         }
     }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Apps you forgot", style = MaterialTheme.typography.titleMedium)
             Text("Not opened in 60+ days, biggest first. Nothing is removed until you confirm it in Android.", style = MaterialTheme.typography.bodySmall)
@@ -351,7 +350,7 @@ fun ForgottenAppsCard() {
                             Text(a.label, style = MaterialTheme.typography.titleSmall)
                             Text("${PerfRules.idleDays(a, System.currentTimeMillis())} days unused, ${formatBytes(a.sizeBytes)}", style = MaterialTheme.typography.bodySmall)
                         }
-                        OutlinedButton(onClick = { PerfTools.askRemove(ctx, a.pkg) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Remove") }
+                        QuietButton(onClick = { PerfTools.askRemove(ctx, a.pkg) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Remove") }
                     }
                 }
             }
@@ -377,7 +376,7 @@ fun LargestFilesCard(filesAccess: Boolean, onGrantFiles: () -> Unit) {
         title = { Text("Delete ${chosen.size} file(s)?") },
         text = { Text("This frees ${formatBytes(chosen.sumOf { it.sizeBytes })} and cannot be undone. Files are removed for good, not moved to a bin.\n\n" + chosen.take(5).joinToString("\n") { it.name } + if (chosen.size > 5) "\nand ${chosen.size - 5} more" else "") },
         confirmButton = {
-            Button(onClick = {
+            ToolButton(onClick = {
                 confirm = false; scanning = true
                 scope.launch(Dispatchers.Main) {
                     val (n, bytes) = withContext(Dispatchers.IO) { com.fitzy.apexcleaner.core.LargestFiles.delete(root, chosen) }
@@ -387,16 +386,16 @@ fun LargestFilesCard(filesAccess: Boolean, onGrantFiles: () -> Unit) {
                 }
             }, colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Bad), modifier = Modifier.heightIn(min = 44.dp)) { Text("Delete") }
         },
-        dismissButton = { OutlinedButton(onClick = { confirm = false }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Keep them") } },
+        dismissButton = { QuietButton(onClick = { confirm = false }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Keep them") } },
     )
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Largest files", style = MaterialTheme.typography.titleMedium)
-            Text("Finds the biggest files in your phone's own storage (not the SD card), over 20 MB. You choose what goes. Nothing is deleted until you confirm. App settings, logins, chat backups and other apps' private folders are never listed.", style = MaterialTheme.typography.bodySmall)
+            Blurb("Finds the biggest files in your phone's own storage (not the SD card), over 20 MB. You choose what goes. Nothing is deleted until you confirm. App settings, logins, chat backups and other apps' private folders are never listed.")
             if (!filesAccess) {
-                Button(onClick = onGrantFiles, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Allow file access to scan") }
+                ToolButton(onClick = onGrantFiles, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Allow file access to scan") }
             } else {
-                Button(onClick = {
+                ToolButton(onClick = {
                     scanning = true; note = ""
                     scope.launch(Dispatchers.Main) { files = withContext(Dispatchers.IO) { com.fitzy.apexcleaner.core.LargestFiles.scan(root, limit = 300) }; picked = emptySet(); scanning = false }
                 }, enabled = !scanning, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text(if (scanning) "Working…" else if (files == null) "Scan for big files" else "Scan again") }
@@ -417,7 +416,7 @@ fun LargestFilesCard(filesAccess: Boolean, onGrantFiles: () -> Unit) {
                         Text(formatBytes(f.sizeBytes), fontFamily = com.fitzy.apexcleaner.ui.theme.NumberFont, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
-                if (chosen.isNotEmpty()) Button(onClick = { confirm = true }, enabled = !scanning, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Delete ${chosen.size} selected (${formatBytes(chosen.sumOf { it.sizeBytes })})") }
+                if (chosen.isNotEmpty()) ToolButton(onClick = { confirm = true }, enabled = !scanning, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Delete ${chosen.size} selected (${formatBytes(chosen.sumOf { it.sizeBytes })})") }
             }
             if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall)
         }
@@ -433,13 +432,13 @@ fun MemoryHogsCard(helper: HelperState) {
     var hogs by remember { mutableStateOf<List<com.fitzy.apexcleaner.core.HogApp>?>(null) }
     var working by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Memory hogs right now", style = MaterialTheme.typography.titleMedium)
-            Text("The apps holding the most memory at this moment. Apex never closes anything: tap Open to decide in Android's own app page.", style = MaterialTheme.typography.bodySmall)
+            Blurb("The apps holding the most memory at this moment. Apex never closes anything: tap Open to decide in Android's own app page.")
             if (helper != HelperState.Ready) Text("Needs the helper app running (see Storage tab).", style = MaterialTheme.typography.bodySmall)
             else {
-                Button(onClick = {
+                ToolButton(onClick = {
                     working = true; note = ""
                     scope.launch(Dispatchers.Main) {
                         hogs = withContext(Dispatchers.IO) { PerfTools.memoryHogs(ctx) }
@@ -453,7 +452,7 @@ fun MemoryHogsCard(helper: HelperState) {
                             Text(h.label, style = MaterialTheme.typography.titleSmall)
                             Text(formatBytes(h.kb * 1024), style = MaterialTheme.typography.bodySmall, fontFamily = com.fitzy.apexcleaner.ui.theme.NumberFont)
                         }
-                        OutlinedButton(onClick = { PerfTools.openAppSettings(ctx, h.pkg) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Open") }
+                        QuietButton(onClick = { PerfTools.openAppSettings(ctx, h.pkg) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Open") }
                     }
                 }
                 if (hogs?.isEmpty() == true) Text("No big user apps are running.")

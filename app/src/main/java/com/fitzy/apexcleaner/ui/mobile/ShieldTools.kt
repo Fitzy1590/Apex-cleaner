@@ -7,12 +7,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.fitzy.apexcleaner.ui.theme.ApexCard
+import com.fitzy.apexcleaner.ui.theme.QuietButton
+import com.fitzy.apexcleaner.ui.theme.ToolButton
+import com.fitzy.apexcleaner.ui.theme.Blurb
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import com.fitzy.apexcleaner.ui.theme.ApexSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,7 +43,7 @@ import com.fitzy.apexcleaner.net.RouterScripts
 
 /** Settings rows for the shield tools: Quiet hours (PIN-locked) and the router script maker. */
 @Composable
-fun ShieldToolsRows() {
+fun ShieldToolsRows() = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
     HttpsCleanerCard()
     LiveTrafficCard()
     QuietHoursCard()
@@ -60,12 +60,12 @@ private fun QuietHoursCard() {
     fun commit(r: List<QuietRule>) { rules = r; QuietHours.save(ctx, r) }
     fun gated(action: () -> Unit) { if (System.currentTimeMillis() < unlockedUntil) action() else pending = action }
 
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Quiet hours", style = MaterialTheme.typography.titleMedium)
-            Text("Blocks chosen websites between set times, for example social media from 10 PM to 6 AM. Changes need your 4-digit PIN. Banking, clock, alarm and push names can never be blocked. Apps already connected may keep working until they reconnect.", style = MaterialTheme.typography.bodySmall)
+            Blurb("Blocks chosen websites between set times, for example social media from 10 PM to 6 AM. Changes need your 4-digit PIN. Banking, clock, alarm and push names can never be blocked. Apps already connected may keep working until they reconnect.")
             rules.forEachIndexed { i, r ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(r.name, style = MaterialTheme.typography.bodyMedium)
                         Text("${QuietRule.fmt(r.startMin)} to ${QuietRule.fmt(r.endMin)}" + if (r.social) ", social media" else "", style = MaterialTheme.typography.bodySmall)
@@ -74,7 +74,7 @@ private fun QuietHoursCard() {
                     ApexSwitch(checked = r.enabled, onCheckedChange = { on -> gated { commit(rules.toMutableList().also { it[i] = r.copy(enabled = on) }) } })
                 }
             }
-            OutlinedButton(onClick = { gated { editing = -1 to QuietRule("Night", true, emptyList(), 22 * 60, 6 * 60, true) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Add a quiet-hours rule") }
+            QuietButton(onClick = { gated { editing = -1 to QuietRule("Night", true, emptyList(), 22 * 60, 6 * 60, true) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Add a quiet-hours rule") }
         }
     }
 
@@ -109,7 +109,7 @@ private fun PinDialog(onDone: (Boolean) -> Unit) {
             }
         },
         confirmButton = {
-            Button(onClick = {
+            ToolButton(onClick = {
                 val now = System.currentTimeMillis()
                 if (creating) { if (lock.set(pin)) { PinLock.store(ctx, lock); onDone(true) } else msg = "Use exactly 4 digits." }
                 else {
@@ -126,10 +126,10 @@ private fun RuleDialog(start: QuietRule, canDelete: Boolean, onSave: (QuietRule)
     var r by remember { mutableStateOf(start) }
     var custom by remember { mutableStateOf(start.custom.joinToString(", ")) }
     fun step(v: Int, d: Int) = (v + d + 1440) % 1440
-    @Composable fun Stepper(label: String, v: Int, set: (Int) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
+    @Composable fun Stepper(label: String, v: Int, set: (Int) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("$label ${QuietRule.fmt(v)}", Modifier.weight(1f))
-        OutlinedButton(onClick = { set(step(v, -30)) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("-30 min") }
-        OutlinedButton(onClick = { set(step(v, 30)) }, modifier = Modifier.heightIn(min = 44.dp).padding(start = 8.dp)) { Text("+30 min") }
+        QuietButton(onClick = { set(step(v, -30)) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("-30 min") }
+        QuietButton(onClick = { set(step(v, 30)) }, modifier = Modifier.heightIn(min = 44.dp).padding(start = 8.dp)) { Text("+30 min") }
     }
     AlertDialog(
         onDismissRequest = onCancel,
@@ -144,7 +144,7 @@ private fun RuleDialog(start: QuietRule, canDelete: Boolean, onSave: (QuietRule)
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(r.copy(name = r.name.ifBlank { "Rule" }, custom = custom.split(",").map { it.trim().lowercase() }.filter { it.contains('.') })) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Save") }
+            ToolButton(onClick = { onSave(r.copy(name = r.name.ifBlank { "Rule" }, custom = custom.split(",").map { it.trim().lowercase() }.filter { it.contains('.') })) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Save") }
         },
         dismissButton = {
             Row { if (canDelete) TextButton(onClick = onDelete, modifier = Modifier.heightIn(min = 44.dp)) { Text("Delete") }
@@ -159,19 +159,19 @@ private fun RouterScriptCard() {
     var ip by remember { mutableStateOf("192.168.1.1") }
     var copied by remember { mutableStateOf(false) }
     val script = RouterScripts.generate(kind, ip)
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Router script maker", style = MaterialTheme.typography.titleMedium)
-            Text("Makes TVs and Chromecasts that use their own DNS (like 8.8.8.8) go through your ad-blocking DNS, and refuses private DNS (port 853). Pick your router, type the address of the DNS server (usually the router), copy the text and paste it into the router. Not tested on real routers yet.", style = MaterialTheme.typography.bodySmall)
+            Blurb("Makes TVs and Chromecasts that use their own DNS (like 8.8.8.8) go through your ad-blocking DNS, and refuses private DNS (port 853). Pick your router, type the address of the DNS server (usually the router), copy the text and paste it into the router. Not tested on real routers yet.")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 RouterScripts.Kind.values().forEach { k ->
-                    if (k == kind) Button(onClick = { kind = k; copied = false }, modifier = Modifier.heightIn(min = 44.dp)) { Text(k.label, maxLines = 1) }
-                    else OutlinedButton(onClick = { kind = k; copied = false }, modifier = Modifier.heightIn(min = 44.dp)) { Text(k.label, maxLines = 1) }
+                    if (k == kind) ToolButton(onClick = { kind = k; copied = false }, modifier = Modifier.heightIn(min = 44.dp)) { Text(k.label, maxLines = 1) }
+                    else QuietButton(onClick = { kind = k; copied = false }, modifier = Modifier.heightIn(min = 44.dp)) { Text(k.label, maxLines = 1) }
                 }
             }
             OutlinedTextField(value = ip, onValueChange = { ip = it; copied = false }, label = { Text("DNS server address") }, singleLine = true,
                 isError = script == null, supportingText = { if (script == null) Text("Type an IPv4 address like 192.168.1.1") })
-            Button(onClick = { script?.let { clip.setText(AnnotatedString(it)); copied = true } }, enabled = script != null, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text(if (copied) "Copied" else "Copy script") }
+            ToolButton(onClick = { script?.let { clip.setText(AnnotatedString(it)); copied = true } }, enabled = script != null, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text(if (copied) "Copied" else "Copy script") }
         }
     }
 }
@@ -196,35 +196,35 @@ private fun LiveTrafficCard() {
     var open by remember { mutableStateOf(false) }
     val flows by TrafficLog.flows.collectAsState()
     val stamp = { java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date()) }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text("Live Traffic", style = MaterialTheme.typography.titleMedium)
-                    Text("Records which apps connect to which names and how much they send, only while this is on. Needs the shield on. Connection sizes show for apps inside the speed limiter; other apps show their lookups only. Keeps the last 500 entries on this phone and sends nothing anywhere.", style = MaterialTheme.typography.bodySmall)
+                    Blurb("Records which apps connect to which names and how much they send, only while this is on. Needs the shield on. Connection sizes show for apps inside the speed limiter; other apps show their lookups only. Keeps the last 500 entries on this phone and sends nothing anywhere.")
                 }
                 ApexSwitch(checked = rec, onCheckedChange = { rec = it; TrafficLog.recording = it })
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { open = true }, modifier = Modifier.weight(1f).heightIn(min = 44.dp)) { Text("Open list (${flows.size})") }
-                OutlinedButton(onClick = { TrafficLog.clear() }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Clear") }
+                QuietButton(onClick = { open = true }, modifier = Modifier.weight(1f).heightIn(min = 44.dp)) { Text("Open list (${flows.size})") }
+                QuietButton(onClick = { TrafficLog.clear() }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Clear") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { shareExport(ctx, "apex-traffic-${stamp()}.pcapng", "application/octet-stream", TrafficLog.snapshotPcapng()) }, modifier = Modifier.weight(1f).heightIn(min = 44.dp)) { Text("Export .pcapng") }
-                Button(onClick = { shareExport(ctx, "apex-traffic-${stamp()}.har", "application/json", TrafficLog.snapshotHar().toByteArray()) }, modifier = Modifier.weight(1f).heightIn(min = 44.dp)) { Text("Export .har") }
+                ToolButton(onClick = { shareExport(ctx, "apex-traffic-${stamp()}.pcapng", "application/octet-stream", TrafficLog.snapshotPcapng()) }, modifier = Modifier.weight(1f).heightIn(min = 44.dp)) { Text("Export .pcapng") }
+                ToolButton(onClick = { shareExport(ctx, "apex-traffic-${stamp()}.har", "application/json", TrafficLog.snapshotHar().toByteArray()) }, modifier = Modifier.weight(1f).heightIn(min = 44.dp)) { Text("Export .har") }
             }
-            Text(".pcapng holds the first 128 bytes of each packet (page contents are encrypted anyway). .har lists names and sizes only.", style = MaterialTheme.typography.bodySmall)
+            Blurb(".pcapng holds the first 128 bytes of each packet (page contents are encrypted anyway). .har lists names and sizes only.")
         }
     }
     if (open) Dialog(onDismissRequest = { open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxWidth().padding(8.dp)) {
             Column(Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(if (rec) "Live Traffic (recording)" else "Live Traffic (recording is off)", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     TextButton(onClick = { open = false }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Close") }
                 }
                 if (flows.isEmpty()) Text("Nothing yet. Switch recording on, use your apps, then come back.", style = MaterialTheme.typography.bodySmall)
-                LazyColumn(Modifier.heightIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                LazyColumn(Modifier.heightIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(flows.take(200)) { e ->
                         Column {
                             Text("${e.proto}  ${e.host}${if (e.proto == "DNS") "" else ":" + e.port}", style = MaterialTheme.typography.bodyMedium, maxLines = 1)
@@ -247,12 +247,12 @@ private fun HttpsCleanerCard() {
     var on by remember { mutableStateOf(com.fitzy.apexcleaner.core.AppSettings.httpsCleaner(ctx)) }
     var paywall by remember { mutableStateOf(com.fitzy.apexcleaner.core.AppSettings.paywallReader(ctx)) }
     var msg by remember { mutableStateOf("") }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text("Web page cleaner (browsers)", style = MaterialTheme.typography.titleMedium)
-                    Text("Removes empty ad boxes and ad containers from web pages in Chrome-family browsers and Samsung Internet. Works by opening those pages on this phone with a private certificate that only this phone holds. It never touches banking, payment, sign-in, government or video-licence sites, your Allow list, Firefox, or other apps. Needs Android 10+, the shield on, and Streaming priority on. Off by default.", style = MaterialTheme.typography.bodySmall)
+                    Blurb("Removes empty ad boxes and ad containers from web pages in Chrome-family browsers and Samsung Internet. Works by opening those pages on this phone with a private certificate that only this phone holds. It never touches banking, payment, sign-in, government or video-licence sites, your Allow list, Firefox, or other apps. Needs Android 10+, the shield on, and Streaming priority on. Off by default.")
                 }
                 ApexSwitch(checked = on && installed, enabled = installed && sdkOk, onCheckedChange = { on = it; com.fitzy.apexcleaner.core.AppSettings.setHttpsCleaner(ctx, it) })
             }
@@ -261,15 +261,15 @@ private fun HttpsCleanerCard() {
                 Text(if (installed) "Certificate installed in Android: yes" else "Certificate installed in Android: not yet", style = MaterialTheme.typography.bodyMedium)
                 if (!installed) {
                     Text("Step 1: save the certificate file. Step 2: open Android's security settings and install it (usually Security, More security settings, Encryption and credentials, Install a certificate, CA certificate, then pick AdShield-Root-CA.crt from Downloads; Android shows a warning, that is normal). Step 3: come back and tap Check again. You can remove it later in the same menu.", style = MaterialTheme.typography.bodySmall)
-                    Button(onClick = { msg = if (com.fitzy.apexcleaner.net.mitm.MitmEngine.saveToDownloads(ctx)) "Saved AdShield-Root-CA.crt in Downloads." else "Could not save the file." }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("1. Save certificate to Downloads") }
-                    OutlinedButton(onClick = { runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("2. Open Android security settings") }
+                    ToolButton(onClick = { msg = if (com.fitzy.apexcleaner.net.mitm.MitmEngine.saveToDownloads(ctx)) "Saved AdShield-Root-CA.crt in Downloads." else "Could not save the file." }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("1. Save certificate to Downloads") }
+                    QuietButton(onClick = { runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("2. Open Android security settings") }
                 }
-                OutlinedButton(onClick = { installed = com.fitzy.apexcleaner.net.mitm.MitmEngine.recheck(ctx); msg = if (installed) "Certificate found." else "Not found yet." }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("3. Check again") }
+                QuietButton(onClick = { installed = com.fitzy.apexcleaner.net.mitm.MitmEngine.recheck(ctx); msg = if (installed) "Certificate found." else "Not found yet." }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("3. Check again") }
                 if (msg.isNotEmpty()) Text(msg, style = MaterialTheme.typography.bodySmall)
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text("Paywall reader (news sites)", style = MaterialTheme.typography.titleMedium)
-                        Text("On a list of news sites, your browser says it is Googlebot arriving from Google, paywall pop-ups are hidden and scrolling comes back, Piano and Tinypass names are blocked, and an Archived copy button appears for hard paywalls. Only sites that show search engines the full article respond; some sites forbid this in their terms and may block your visit. Needs the web page cleaner switched on. Off by default.", style = MaterialTheme.typography.bodySmall)
+                        Blurb("On a list of news sites, your browser says it is Googlebot arriving from Google, paywall pop-ups are hidden and scrolling comes back, Piano and Tinypass names are blocked, and an Archived copy button appears for hard paywalls. Only sites that show search engines the full article respond; some sites forbid this in their terms and may block your visit. Needs the web page cleaner switched on. Off by default.")
                     }
                     ApexSwitch(checked = paywall && on && installed, enabled = on && installed, onCheckedChange = { paywall = it; com.fitzy.apexcleaner.core.AppSettings.setPaywallReader(ctx, it); com.fitzy.apexcleaner.net.ShieldRules.apply(ctx, com.fitzy.apexcleaner.net.ShieldRules.live) })
                 }

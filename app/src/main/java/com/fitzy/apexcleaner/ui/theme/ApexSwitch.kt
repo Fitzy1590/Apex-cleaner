@@ -15,6 +15,7 @@ fun ApexSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier
         checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled,
         colors = SwitchDefaults.colors(
             checkedTrackColor = SwitchOn, checkedThumbColor = Color.White, checkedBorderColor = SwitchOn,
-            uncheckedTrackColor = Color(0xFF2A3242), uncheckedThumbColor = Color(0xFF8D97AB), uncheckedBorderColor = Color(0xFF2A3242),
+            uncheckedTrackColor = Raised, uncheckedThumbColor = Muted, uncheckedBorderColor = Raised,
+            disabledCheckedTrackColor = AccentDim, disabledCheckedThumbColor = Muted, disabledUncheckedTrackColor = Panel, disabledUncheckedThumbColor = Edge, disabledUncheckedBorderColor = Edge,
         ),
     )
