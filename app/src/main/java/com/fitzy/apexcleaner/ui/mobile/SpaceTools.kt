@@ -8,12 +8,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.fitzy.apexcleaner.ui.theme.ApexCard
+import com.fitzy.apexcleaner.ui.theme.QuietButton
+import com.fitzy.apexcleaner.ui.theme.ToolButton
+import com.fitzy.apexcleaner.ui.theme.Blurb
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,8 +46,8 @@ private fun ConfirmDelete(count: Int, bytes: Long, names: List<String>, onYes: (
         onDismissRequest = onNo,
         title = { Text("Delete $count file(s)?") },
         text = { Text("This frees ${formatBytes(bytes)} and cannot be undone. Files are removed for good, not moved to a bin.\n\n" + names.take(5).joinToString("\n") + if (names.size > 5) "\nand ${names.size - 5} more" else "") },
-        confirmButton = { Button(onClick = onYes, colors = ButtonDefaults.buttonColors(containerColor = Bad), modifier = Modifier.heightIn(min = 44.dp)) { Text("Delete") } },
-        dismissButton = { OutlinedButton(onClick = onNo, modifier = Modifier.heightIn(min = 44.dp)) { Text("Keep them") } },
+        confirmButton = { ToolButton(onClick = onYes, colors = ButtonDefaults.buttonColors(containerColor = Bad), modifier = Modifier.heightIn(min = 44.dp)) { Text("Delete") } },
+        dismissButton = { QuietButton(onClick = onNo, modifier = Modifier.heightIn(min = 44.dp)) { Text("Keep them") } },
     )
 }
 
@@ -81,13 +82,13 @@ fun DuplicatesCard(filesAccess: Boolean, onGrantFiles: () -> Unit) {
             groups = withContext(Dispatchers.IO) { Duplicates.find(root) }; picked = emptySet(); working = false
         }
     }, onNo = { confirm = false })
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Duplicate photos and videos", style = MaterialTheme.typography.titleMedium)
-            Text("Exact copies only, in your phone's own storage. The newest copy of each is always kept. Nothing is deleted until you confirm.", style = MaterialTheme.typography.bodySmall)
-            if (!filesAccess) Button(onClick = onGrantFiles, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Allow file access to scan") }
+            Blurb("Exact copies only, in your phone's own storage. The newest copy of each is always kept. Nothing is deleted until you confirm.")
+            if (!filesAccess) ToolButton(onClick = onGrantFiles, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Allow file access to scan") }
             else {
-                Button(onClick = {
+                ToolButton(onClick = {
                     working = true; note = ""
                     scope.launch(Dispatchers.Main) { groups = withContext(Dispatchers.IO) { Duplicates.find(root) }; picked = groups.orEmpty().indices.toSet(); working = false }
                 }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text(if (working) "Working. This can take a minute…" else if (groups == null) "Find duplicates" else "Scan again") }
@@ -96,7 +97,7 @@ fun DuplicatesCard(filesAccess: Boolean, onGrantFiles: () -> Unit) {
                 g?.forEachIndexed { i, d ->
                     PickRow(i in picked, "${d.keep.name} (${d.extras.size + 1} copies)", "Keeps the newest in ${d.keep.folder.removePrefix(root.path).ifEmpty { "/" }}", d.reclaimBytes) { picked = if (i in picked) picked - i else picked + i }
                 }
-                if (chosen.isNotEmpty()) Button(onClick = { confirm = true }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Delete ${chosen.size} extra copies (${formatBytes(chosen.sumOf { it.sizeBytes })})") }
+                if (chosen.isNotEmpty()) ToolButton(onClick = { confirm = true }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Delete ${chosen.size} extra copies (${formatBytes(chosen.sumOf { it.sizeBytes })})") }
             }
             if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall)
         }
@@ -123,13 +124,13 @@ fun SweepCard(title: String, intro: String, kinds: List<SweepKind>, filesAccess:
             groups = withContext(Dispatchers.IO) { MediaSweep.scan(root, kinds, System.currentTimeMillis()) }; picked = emptySet(); working = false
         }
     }, onNo = { confirm = false })
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(intro, style = MaterialTheme.typography.bodySmall)
-            if (!filesAccess) Button(onClick = onGrantFiles, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Allow file access to scan") }
+            Blurb(intro)
+            if (!filesAccess) ToolButton(onClick = onGrantFiles, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Allow file access to scan") }
             else {
-                Button(onClick = {
+                ToolButton(onClick = {
                     working = true; note = ""
                     scope.launch(Dispatchers.Main) { groups = withContext(Dispatchers.IO) { MediaSweep.scan(root, kinds, System.currentTimeMillis()) }; picked = emptySet(); working = false }
                 }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text(if (working) "Working…" else if (groups == null) "Scan" else "Scan again") }
@@ -139,7 +140,7 @@ fun SweepCard(title: String, intro: String, kinds: List<SweepKind>, filesAccess:
                     val id = grp.kind.id
                     PickRow(id in picked, grp.kind.label, "${grp.files.size} files older than ${grp.kind.minAgeDays} days", grp.bytes) { picked = if (id in picked) picked - id else picked + id }
                 }
-                if (files.isNotEmpty()) Button(onClick = { confirm = true }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Delete selected (${formatBytes(files.sumOf { it.sizeBytes })})") }
+                if (files.isNotEmpty()) ToolButton(onClick = { confirm = true }, enabled = !working, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Delete selected (${formatBytes(files.sumOf { it.sizeBytes })})") }
             }
             if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall)
         }

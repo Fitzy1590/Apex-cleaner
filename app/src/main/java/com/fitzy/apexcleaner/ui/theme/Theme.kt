@@ -1,55 +1,70 @@
 package com.fitzy.apexcleaner.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import com.fitzy.apexcleaner.R
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.fitzy.apexcleaner.R
 
-val Accent = Color(0xFF00C2A8)
-// TV now matches the phone (owner vote 2026-12-07): same teal focus accent and dark background.
-val TvAccent = Accent
-val TvBackground = Color(0xFF0E1417)
-val Warn = Color(0xFFFFB020)
-val Bad = Color(0xFFFF5A5F)
+// Obsidian Crest (owner vote 2026-12-24). Every colour in the app comes from here.
+val Obsidian = Color(0xFF0B0E14)
+val Bar = Color(0xFF0F131C)
+val Panel = Color(0xFF121722)
+val Raised = Color(0xFF1B2230)
+val Edge = Color(0xFF232B3A)
+val Ink = Color(0xFFE8ECF4)
+val Muted = Color(0xFF98A3B8)
+/** Shield green: the main accent, taken from the app icon. */
+val Accent = Color(0xFF34E37E)
+val OnAccent = Color(0xFF04210F)
+val AccentDim = Color(0xFF15332A)
+/** Bolt cyan: battery, links and the TV focus border. */
+val Bolt = Color(0xFF00F2FE)
+val Track = Color(0xFF1E2836)
+val Warn = Color(0xFFF59E0B)
+val Bad = Color(0xFFFF6B6B)
 
-private val Dark = darkColorScheme(
-    primary = Accent, onPrimary = Color(0xFF00201B), secondary = Color(0xFF7C9CFF),
-    // Obsidian canvas and panels (owner request 2026-12-21), same family as the Location Spoof card.
-    background = Color(0xFF0B0E14), surface = Color(0xFF0F131C), surfaceContainer = Color(0xFF0F131C),
-    surfaceContainerHighest = Color(0xFF121722), surfaceContainerHigh = Color(0xFF121722), surfaceContainerLow = Color(0xFF0F131C),
-    surfaceVariant = Color(0xFF1B2230), onSurfaceVariant = Color(0xFF8D97AB), outline = Color(0xFF2A3242),
+private val Colors = darkColorScheme(
+    primary = Accent, onPrimary = OnAccent, primaryContainer = AccentDim, onPrimaryContainer = Accent,
+    secondary = Bolt, onSecondary = Obsidian, secondaryContainer = AccentDim, onSecondaryContainer = Accent,
+    tertiary = Bolt, onTertiary = Obsidian,
+    background = Obsidian, onBackground = Ink, surface = Obsidian, onSurface = Ink,
+    surfaceVariant = Raised, onSurfaceVariant = Muted, surfaceTint = Color.Transparent,
+    surfaceContainerLowest = Obsidian, surfaceContainerLow = Panel, surfaceContainer = Bar,
+    surfaceContainerHigh = Panel, surfaceContainerHighest = Raised,
+    outline = Color(0xFF3A465A), outlineVariant = Edge, error = Bad, onError = Obsidian,
 )
-private val Light = lightColorScheme(
-    primary = Color(0xFF00796B), secondary = Color(0xFF3F51B5),
-    background = Color(0xFFF6F9FA), surface = Color(0xFFFFFFFF), surfaceContainerHighest = Color(0xFFEAF1F3),
-)
-// Rounder, calmer cards and buttons; one shape family across the app.
-/** Outfit SemiBold for titles, JetBrains Mono for figures (owner vote 2026-12-07). Body text keeps the phone's own font. */
+
+/** Outfit for titles, Inter for text, JetBrains Mono for figures. */
 val TitleFont = FontFamily(Font(R.font.outfit_semibold, FontWeight.SemiBold))
+val BodyFont = FontFamily(Font(R.font.inter_regular, FontWeight.Normal), Font(R.font.inter_semibold, FontWeight.SemiBold))
 val NumberFont = FontFamily(Font(R.font.jetbrains_mono_medium, FontWeight.Medium))
-private val Base = Typography()
+
+private fun title(size: Int, line: Int) = TextStyle(fontFamily = TitleFont, fontWeight = FontWeight.SemiBold, fontSize = size.sp, lineHeight = line.sp)
+private fun body(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, color: Color = Color.Unspecified) =
+    TextStyle(fontFamily = BodyFont, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp, color = color)
+private fun figure(size: Int, line: Int) = TextStyle(fontFamily = NumberFont, fontWeight = FontWeight.Medium, fontSize = size.sp, lineHeight = line.sp)
+
 private val ApexType = Typography(
-    headlineMedium = Base.headlineMedium.copy(fontFamily = TitleFont),
-    headlineSmall = Base.headlineSmall.copy(fontFamily = NumberFont),
-    titleLarge = Base.titleLarge.copy(fontFamily = TitleFont),
-    titleMedium = Base.titleMedium.copy(fontFamily = TitleFont),
-    titleSmall = Base.titleSmall.copy(fontFamily = TitleFont),
-    labelLarge = Base.labelLarge.copy(fontFamily = TitleFont),
+    displayMedium = figure(40, 48), headlineLarge = title(32, 40), headlineMedium = title(28, 36), headlineSmall = figure(24, 32),
+    titleLarge = title(20, 28), titleMedium = title(17, 24), titleSmall = body(15, 20, FontWeight.SemiBold),
+    bodyLarge = body(16, 24), bodyMedium = body(15, 22), bodySmall = body(13, 18, color = Muted),
+    labelLarge = title(15, 20), labelMedium = body(12, 16), labelSmall = body(12, 16),
 )
 
-private val ApexShapes = Shapes(small = RoundedCornerShape(10.dp), medium = RoundedCornerShape(16.dp), large = RoundedCornerShape(22.dp))
+private val ApexShapes = Shapes(small = RoundedCornerShape(8.dp), medium = RoundedCornerShape(16.dp), large = RoundedCornerShape(16.dp), extraLarge = RoundedCornerShape(24.dp))
 
+/** Always dark: the owner asked for the obsidian look everywhere, whatever the phone's own setting is. */
 @Composable
 fun ApexTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, typography = ApexType, shapes = ApexShapes, content = content)
+    MaterialTheme(colorScheme = Colors, typography = ApexType, shapes = ApexShapes, content = content)
 }

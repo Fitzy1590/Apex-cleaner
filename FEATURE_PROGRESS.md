@@ -471,5 +471,6 @@ Build: see PR 29 check (GitHub `build` passed on the previous commit; offline bu
 
 ## Look and UX overhaul (2026-12-24)
 - [x] Phase 1: screen audit, `.claude/rules/ui-hud.md`, four looks with mock screens in `VOTING_CARD.html`
-- [ ] Owner vote (1 to 4, or a mix), then tick it here and in `SPEC.md`
-- [ ] Phase 2: theme tokens and fonts, shared components, phone screens, TV screens, build check, test build
+- [x] Owner vote: 1, Obsidian Crest
+- [x] Phase 2: theme tokens and fonts, shared parts (`ui/theme/Parts.kt`, `Crest.kt`, `tv/TvParts.kt`), all phone and TV screens, checked in rendered screenshots (normal, nearly full, shield off, unfolded, 1.8x text, TV)
+- [ ] Owner tries the test build on his phone and TV, then merge

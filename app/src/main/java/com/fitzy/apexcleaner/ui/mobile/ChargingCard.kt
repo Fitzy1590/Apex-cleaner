@@ -10,10 +10,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
+import com.fitzy.apexcleaner.ui.theme.ApexCard
+import com.fitzy.apexcleaner.ui.theme.Blurb
+import com.fitzy.apexcleaner.ui.theme.Bolt
+import com.fitzy.apexcleaner.ui.theme.Edge
+import com.fitzy.apexcleaner.ui.theme.NumberFont
+import com.fitzy.apexcleaner.ui.theme.Track
+import com.fitzy.apexcleaner.ui.theme.QuietButton
 import com.fitzy.apexcleaner.ui.theme.ApexSwitch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +29,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fitzy.apexcleaner.power.ChargeUi
 import com.fitzy.apexcleaner.ui.theme.Accent
@@ -34,14 +41,14 @@ import com.fitzy.apexcleaner.ui.theme.Warn
 @Composable
 fun ChargingCard(c: ChargeUi, onLimit: (Int) -> Unit, onFast: (Boolean) -> Unit) {
     val scaleMax = if ((c.watts ?: 0f) > 30f) 65f else 30f
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    ApexCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Charging", style = MaterialTheme.typography.titleMedium)
                 if (c.fastActive) Text("Fast-Charge Active", color = Accent, style = MaterialTheme.typography.labelLarge)
             }
             if (!c.pluggedIn) {
-                Text("Not plugged in. Plug in a charger and Apex Cleaner switches on fast-charge care by itself.")
+                Text("Not plugged in. Plug in a charger and Apex Cleaner switches on fast-charge care by itself.", style = MaterialTheme.typography.bodySmall)
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     WattDial(c.watts, scaleMax)
@@ -78,23 +85,21 @@ fun ChargingCard(c: ChargeUi, onLimit: (Int) -> Unit, onFast: (Boolean) -> Unit)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Charge limit", style = MaterialTheme.typography.titleSmall)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = { onLimit(c.limitPct - 5) }, enabled = c.limitPct > 50) { Text("−") }
-                    Text("${c.limitPct}%", Modifier.padding(horizontal = 12.dp))
-                    OutlinedButton(onClick = { onLimit(c.limitPct + 5) }, enabled = c.limitPct < 100) { Text("+") }
+                    QuietButton(onClick = { onLimit(c.limitPct - 5) }, enabled = c.limitPct > 50, modifier = Modifier.semantics { contentDescription = "Lower the charge limit" }) { Text("−") }
+                    Text("${c.limitPct}%", Modifier.padding(horizontal = 16.dp), fontFamily = NumberFont)
+                    QuietButton(onClick = { onLimit(c.limitPct + 5) }, enabled = c.limitPct < 100, modifier = Modifier.semantics { contentDescription = "Raise the charge limit" }) { Text("+") }
                 }
             }
-            Text(
+            Blurb(
                 (if (c.limitPct >= 100) "You get an alert when the phone is fully charged." else "You get an alert at ${c.limitPct}% and again at 100%.") +
                     " Most phones do not let apps cut the charger power, so Apex Cleaner tells you the moment to unplug and ends fast-charge care at 100%.",
-                style = MaterialTheme.typography.bodySmall,
             )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Fast-charge care when plugged in", Modifier.weight(1f))
+                Text("Fast-charge care when plugged in", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                 ApexSwitch(checked = c.fastEnabled, onCheckedChange = onFast)
             }
-            Text(
+            Blurb(
                 "While on, Apex Cleaner pauses only its own background work. Alarms, widgets, music and your protected apps are never touched.",
-                style = MaterialTheme.typography.bodySmall,
             )
         }
     }
@@ -102,31 +107,32 @@ fun ChargingCard(c: ChargeUi, onLimit: (Int) -> Unit, onFast: (Boolean) -> Unit)
 
 @Composable
 private fun StatRow(label: String, value: String, valueColor: Color = Color.Unspecified) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label)
-        Text(value, color = valueColor)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+        // Figures use the figure font; plain words such as "Not available on this phone" do not.
+        Text(value, Modifier.weight(1f), color = valueColor, fontFamily = if (value.first().isDigit()) NumberFont else null, textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
 @Composable
 private fun WattDial(watts: Float?, scaleMax: Float) {
-    val track = MaterialTheme.colorScheme.surfaceVariant
+    val track = Track
     val frac = ((watts ?: 0f) / scaleMax).coerceIn(0f, 1f)
     Box(Modifier.size(112.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val stroke = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round)
-            val inset = 5.dp.toPx()
+            val stroke = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
+            val inset = 4.dp.toPx()
             val sz = Size(size.width - inset * 2, size.height - inset * 2)
             drawArc(track, 135f, 270f, false, Offset(inset, inset), sz, style = stroke)
-            drawArc(Accent, 135f, 270f * frac, false, Offset(inset, inset), sz, style = stroke)
+            drawArc(Bolt, 135f, 270f * frac, false, Offset(inset, inset), sz, style = stroke)
         }
-        Text(watts?.let { "%.1f W".format(it) } ?: "—", style = MaterialTheme.typography.titleMedium)
+        Text(watts?.let { "%.1f W".format(it) } ?: "—", style = MaterialTheme.typography.titleMedium, fontFamily = NumberFont)
     }
 }
 
 @Composable
 private fun SpeedCurve(c: ChargeUi, scaleMax: Float) {
-    val grid = MaterialTheme.colorScheme.surfaceVariant
+    val grid = Edge
     Canvas(Modifier.fillMaxWidth().height(90.dp)) {
         val w = size.width
         val h = size.height
@@ -141,7 +147,7 @@ private fun SpeedCurve(c: ChargeUi, scaleMax: Float) {
             val x = w * p.seconds / span
             if (i == 0) path.moveTo(x, yFor(p.watts)) else path.lineTo(x, yFor(p.watts))
         }
-        drawPath(path, Accent, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
-        c.watts?.let { drawCircle(Accent, 4.dp.toPx(), Offset(w * c.curve.last().seconds / span, yFor(it))) }
+        drawPath(path, Bolt, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+        c.watts?.let { drawCircle(Bolt, 4.dp.toPx(), Offset(w * c.curve.last().seconds / span, yFor(it))) }
     }
 }

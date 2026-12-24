@@ -6,10 +6,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.fitzy.apexcleaner.ui.theme.ApexCard
+import com.fitzy.apexcleaner.ui.theme.QuietButton
+import com.fitzy.apexcleaner.ui.theme.ToolButton
+import com.fitzy.apexcleaner.ui.theme.Blurb
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,10 +44,10 @@ fun ModesCard() {
     var active by remember { mutableStateOf(PeakTools.activeMode(ctx)) }
     var note by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Modes", style = MaterialTheme.typography.titleMedium)
-            Text("One tap picks the right mix of your existing settings. Nothing is closed. Off puts your earlier settings back.", style = MaterialTheme.typography.bodySmall)
+            Blurb("One tap picks the right mix of your existing settings. Nothing is closed. Off puts your earlier settings back.")
             (ModeRules.modes + "off").forEach { m ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
@@ -63,8 +64,8 @@ fun ModesCard() {
                     }
                     val sel = (active == m) || (m == "off" && active.isEmpty())
                     val mod = Modifier.heightIn(min = 44.dp)
-                    if (sel) Button(onClick = pick, enabled = !busy, modifier = mod) { Text(if (m == "off") "Off" else "On") }
-                    else OutlinedButton(onClick = pick, enabled = !busy, modifier = mod) { Text(if (m == "off") "Off" else "Pick") }
+                    if (sel) ToolButton(onClick = pick, enabled = !busy, modifier = mod) { Text(if (m == "off") "Off" else "On") }
+                    else QuietButton(onClick = pick, enabled = !busy, modifier = mod) { Text(if (m == "off") "Off" else "Pick") }
                 }
             }
             if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall)
@@ -79,12 +80,12 @@ fun GentleMemoryCard(helper: HelperState) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Gentle memory release", style = MaterialTheme.typography.titleMedium)
-            Text("Asks the apps holding the most memory to hand back what they do not need, using Android's own request. Nothing is closed. Android may refuse on some phones: the result says how many accepted and what free memory did.", style = MaterialTheme.typography.bodySmall)
+            Blurb("Asks the apps holding the most memory to hand back what they do not need, using Android's own request. Nothing is closed. Android may refuse on some phones: the result says how many accepted and what free memory did.")
             if (helper != HelperState.Ready) Text("Needs the helper app running (see Storage tab).", style = MaterialTheme.typography.bodySmall)
-            else Button(onClick = {
+            else ToolButton(onClick = {
                 busy = true; note = ""
                 scope.launch(Dispatchers.Main) {
                     val r = withContext(Dispatchers.IO) { PeakTools.releaseMemory(ctx) }
@@ -113,11 +114,11 @@ fun DrainCard(helper: HelperState) {
         Unit
     }
     LaunchedEffect(usage) { if (usage) check() }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Battery drain detective", style = MaterialTheme.typography.titleMedium)
-            Text("Apps that keep waking the phone or working while you are away. Sleep it lowers Android's activity level; Restrict it stops background running. Both are undone from this tab, and protected apps never appear.", style = MaterialTheme.typography.bodySmall)
-            if (!usage) { Text("Needs Usage Access (see Hungry apps below).", style = MaterialTheme.typography.bodySmall) }
+            Blurb("Apps that keep waking the phone or working while you are away. Sleep it lowers Android's activity level; Restrict it stops background running. Both are undone from this tab, and protected apps never appear.")
+            if (!usage) { Text("Needs Usage Access (see Hungry apps).", style = MaterialTheme.typography.bodySmall) }
             else {
                 val r = report
                 if (r == null || busy) Text("Checking…")
@@ -126,7 +127,7 @@ fun DrainCard(helper: HelperState) {
                     if (r.apps.isEmpty()) Text("Nothing stands out. Your apps are behaving.")
                     r.apps.forEach { a -> DrainRow(a, helper) { n -> note = n; check() } }
                 }
-                OutlinedButton(onClick = check, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Check again") }
+                QuietButton(onClick = check, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Check again") }
             }
             if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall)
         }
@@ -142,8 +143,8 @@ private fun DrainRow(a: DrainApp, helper: HelperState, done: (String) -> Unit) {
             Text(a.label, style = MaterialTheme.typography.titleSmall)
             Text("${a.advice.label}: ${if (a.wakeups > 0) "${a.wakeups} wake-ups, " else ""}${formatBytes(a.bgBytes)} in the background, ${a.starts} starts", style = MaterialTheme.typography.bodySmall)
         }
-        OutlinedButton(onClick = { PerfTools.openAppSettings(ctx, a.pkg) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Settings") }
-        if (helper == HelperState.Ready) Button(onClick = {
+        QuietButton(onClick = { PerfTools.openAppSettings(ctx, a.pkg) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Settings") }
+        if (helper == HelperState.Ready) ToolButton(onClick = {
             scope.launch(Dispatchers.Main) {
                 val ok = withContext(Dispatchers.IO) { PeakTools.actOn(ctx, a) }
                 done(if (ok) "${a.label}: done." else "${a.label}: Android did not accept it. ${ShizukuBridge.lastFailure}")
@@ -157,7 +158,7 @@ private fun DrainRow(a: DrainApp, helper: HelperState, done: (String) -> Unit) {
 fun ProofCard() {
     val ctx = LocalContext.current
     val p = PeakTools.lastProof(ctx)
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Before and after", style = MaterialTheme.typography.titleMedium)
             if (p == null) Text("Run Gentle memory release or Stop apps and the real change shows here.", style = MaterialTheme.typography.bodySmall)
@@ -176,7 +177,7 @@ fun FootprintCard() {
     val ctx = LocalContext.current
     var f by remember { mutableStateOf<Footprint?>(null) }
     LaunchedEffect(Unit) { f = withContext(Dispatchers.IO) { PeakTools.footprint(ctx) } }
-    Card(Modifier.fillMaxWidth()) {
+    ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Apex's own footprint", style = MaterialTheme.typography.titleMedium)
             val x = f

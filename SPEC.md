@@ -177,8 +177,8 @@ Q3 look: [x] 1 obsidian on spoof card + picker only (recommended) / [ ] 2 whole 
 Owner later (2026-12-21) sent two inspiration mocks (country sheet with flag, ping and load bar; green toggles) and asked for coloured toggles: toggles are now green/grey app-wide (`ApexSwitch`); obsidian look stays on the spoof card and sheet.
 Step 2 (2026-12-21, Luke said Yes to tunnel + wider restyle): own OpenVPN client in `net/spoof/` (UDP/TCP, AES-CBC + HMAC, key method 2, no tls-auth), wired into `ApexVpnService` (all non-bypassed apps enter the tunnel, packets address-swapped to the relay address; banking-name addresses, bypass apps and relay-down traffic go straight out; IPv6 dropped). Spoof is on only for the current session (never saved, off after restart). Limits: DNS lookups still use the normal connection; relay sessions longer than about an hour are not renewed (shows 'Relay went silent'); LZO-compressed packets are dropped; not proven against a live relay. Dark theme now uses the obsidian panels on every phone screen.
 
-## Look and UX overhaul (2026-12-24): WAITING FOR VOTE
-Mock screens: `VOTING_CARD.html`. Rules: `.claude/rules/ui-hud.md`. No app code changes before the vote.
+## Look and UX overhaul (2026-12-24): CHOSEN, Obsidian Crest
+Mock screens: `VOTING_CARD.html`. Rules: `.claude/rules/ui-hud.md`. Owner picked 1 on 2026-12-24; phase 2 builds it on every phone and TV screen.
 
 Audit (read from code; the app was not run):
 - `MobileDashboard.kt` Home: Safe Clean comes after the whole charging card.
@@ -187,16 +187,16 @@ Audit (read from code; the app was not run):
 - `SpoofCard.kt` uses fixed dark colours, so it stays dark in light mode.
 - "Update ad lists" is on both Shield and Settings.
 - `ui/tv` never uses the bundled fonts, and marks the open tab with a typed dot.
-- `tv-ui.md` asks for a violet focus border; the code uses teal (vote 2026-12-07). The chosen look settles it.
+- `tv-ui.md` asks for a violet focus border; the code uses teal (vote 2026-12-07). Settled: 3dp cyan `#00F2FE`.
 - Spacing is mostly on the 8dp grid, with some 6, 10, 12, 14 and 20dp values. Tab switches are already instant.
 
 Look:
 - [ ] 0. Current look
-- [ ] 1. Obsidian Crest (recommended): the owner's icon becomes the main gauge
+- [x] 1. Obsidian Crest (recommended): the owner's icon becomes the main gauge
 - [ ] 2. Summit Survey: contour map and peaks
 - [ ] 3. Breaker Board: labelled breakers and block meters
 - [ ] 4. Clear Ledger: bright, one huge figure, ruled lines
 
-In every look: Safe Clean moves directly under the readings, Settings explanations shorten to one line with the full text on tap, 44dp targets, 8dp grid, 0 ms switches. All features stay.
+In every look: Safe Clean moves directly under the readings, Settings explanations shorten to one line with the full text on tap, 44dp targets, 8dp grid, 0 ms switches. All features stay. The app is always dark; there is no light version. Settings: "Shield tools" now sits below the network switches.
 Draft PR 40 (earlier obsidian restyle, unmerged) touches the same screens; the chosen look replaces it.
 Kept as is: the existing Stop hook. The brief's version pipes builds through `head`, which would hide failures.
