@@ -468,3 +468,8 @@ Build: see PR 29 check (GitHub `build` passed on the previous commit; offline bu
 - [ ] Not built or run; not device-tested
 
 - [x] 2026-12-22: Save backup / Restore backup in phone Settings (not tried on a device; TV not included).
+
+## Look and UX overhaul (2026-12-24)
+- [x] Phase 1: screen audit, `.claude/rules/ui-hud.md`, four looks with mock screens in `VOTING_CARD.html`
+- [ ] Owner vote (1 to 4, or a mix), then tick it here and in `SPEC.md`
+- [ ] Phase 2: theme tokens and fonts, shared components, phone screens, TV screens, build check, test build
