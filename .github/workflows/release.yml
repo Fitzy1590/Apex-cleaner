@@ -33,7 +33,7 @@ jobs:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
       - name: Work out the version
         run: |
-          N=$(git rev-list --count HEAD)
+          N=$(( $(git rev-list --count HEAD) + 20 ))  # +20: stay above old branch test builds (up to 144)
           echo "APEX_VERSION_CODE=$N" >> "$GITHUB_ENV"
           echo "VERSION=v1.0.$N" >> "$GITHUB_ENV"
       - name: Check and build

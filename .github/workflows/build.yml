@@ -33,7 +33,7 @@ jobs:
           APEX_ENGINE_DEPS: ${{ runner.temp }}/deps
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
         run: |
-          export APEX_VERSION_CODE=$(git rev-list --count HEAD)
+          export APEX_VERSION_CODE=$(( $(git rev-list --count HEAD) + 20 ))  # +20: stay above old branch test builds (up to 144)
           ./gradlew check assembleDebug
       - uses: actions/upload-artifact@v4
         with:
