@@ -12,7 +12,7 @@ class UpdateCheckerTest {
       {"tag_name":"nightly","draft":false,"assets":[{"name":"a.apk","browser_download_url":"https://x/n.apk"}]}]"""
 
     @Test fun readsVersionFromTag() {
-        assertEquals(42, UpdateChecker.codeFromTag("v1.0.42")); assertNull(UpdateChecker.codeFromTag("v1.0"))
+        assertEquals(42, UpdateChecker.codeFromTag("v1.0.42")); assertEquals(163, UpdateChecker.codeFromTag("v2.0.163")); assertNull(UpdateChecker.codeFromTag("v1.0"))
     }
 
     @Test fun offersOnlyNewerBuildsWithAnApk() {
