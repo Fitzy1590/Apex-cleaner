@@ -18,7 +18,7 @@ android {
         // CI sets APEX_VERSION_CODE (the run number) so each release is newer than the last.
         val code = (System.getenv("APEX_VERSION_CODE") ?: "1").toInt()
         versionCode = code
-        versionName = "1.0.$code"
+        versionName = "2.0.$code"  // the updater reads the last number, so it must stay the build number
     }
 
     // A fixed test-signing key, so every build can update the one before it. Not for a store release.

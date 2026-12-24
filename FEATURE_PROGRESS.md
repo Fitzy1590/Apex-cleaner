@@ -473,4 +473,4 @@ Build: see PR 29 check (GitHub `build` passed on the previous commit; offline bu
 - [x] Phase 1: screen audit, `.claude/rules/ui-hud.md`, four looks with mock screens in `VOTING_CARD.html`
 - [x] Owner vote: 1, Obsidian Crest
 - [x] Phase 2: theme tokens and fonts, shared parts (`ui/theme/Parts.kt`, `Crest.kt`, `tv/TvParts.kt`), all phone and TV screens, checked in rendered screenshots (normal, nearly full, shield off, unfolded, 1.8x text, TV)
-- [ ] Owner tries the test build on his phone and TV, then merge
+- [x] Owner chose to release it (2026-12-24); shipped as version 2.0
