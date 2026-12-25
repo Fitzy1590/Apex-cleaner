@@ -33,7 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,10 +75,10 @@ private fun restartShield(ctx: android.content.Context) {
 @Composable
 fun SpoofCard() {
     val ctx = LocalContext.current
-    val picked by SpoofState.selected.collectAsState()
-    val connected by SpoofState.connected.collectAsState()
-    val wanted by SpoofState.wanted.collectAsState()
-    val message by SpoofState.message.collectAsState()
+    val picked by SpoofState.selected.collectAsStateWithLifecycle()
+    val connected by SpoofState.connected.collectAsStateWithLifecycle()
+    val wanted by SpoofState.wanted.collectAsStateWithLifecycle()
+    val message by SpoofState.message.collectAsStateWithLifecycle()
     var sheet by remember { mutableStateOf(false) }
     var list by remember { mutableStateOf<List<CountryOption>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }

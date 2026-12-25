@@ -474,3 +474,5 @@ Build: see PR 29 check (GitHub `build` passed on the previous commit; offline bu
 - [x] Owner vote: 1, Obsidian Crest
 - [x] Phase 2: theme tokens and fonts, shared parts (`ui/theme/Parts.kt`, `Crest.kt`, `tv/TvParts.kt`), all phone and TV screens, checked in rendered screenshots (normal, nearly full, shield off, unfolded, 1.8x text, TV)
 - [x] Owner chose to release it (2026-12-24); shipped as version 2.0
+
+- 2026-12-25: added review skills in `.claude/skills/`; screens stop refreshing in the background; cut-off update downloads are rejected.

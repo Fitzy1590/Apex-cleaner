@@ -35,7 +35,7 @@ import com.fitzy.apexcleaner.net.QuietRule
 import com.fitzy.apexcleaner.net.TrafficLog
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Surface
@@ -194,7 +194,7 @@ private fun LiveTrafficCard() {
     val ctx = LocalContext.current
     var rec by remember { mutableStateOf(TrafficLog.recording) }
     var open by remember { mutableStateOf(false) }
-    val flows by TrafficLog.flows.collectAsState()
+    val flows by TrafficLog.flows.collectAsStateWithLifecycle()
     val stamp = { java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date()) }
     ApexCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

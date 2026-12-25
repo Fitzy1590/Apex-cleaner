@@ -24,7 +24,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asImageBitmap
@@ -69,8 +69,8 @@ fun NetworkLogScreen(state: UiState, onRule: (String, Rule?) -> Unit, onClear: (
             ApexSwitch(checked = blockedOnly, onCheckedChange = { blockedOnly = it })
             Text("Show blocked only")
         }
-        val names by com.fitzy.apexcleaner.net.ShieldStats.listNames.collectAsState()
-        val seen by com.fitzy.apexcleaner.net.ShieldStats.lookups.collectAsState()
+        val names by com.fitzy.apexcleaner.net.ShieldStats.listNames.collectAsStateWithLifecycle()
+        val seen by com.fitzy.apexcleaner.net.ShieldStats.lookups.collectAsStateWithLifecycle()
         Text(if (names > 0) "Ad lists loaded: $names names · $seen lookups seen since the shield started" else "Ad lists still loading (or the shield is off) · $seen lookups seen", style = MaterialTheme.typography.bodySmall)
         Blurb("Tap Allow to let a website through, or Block to stop it. Banking and push-alert sites are always protected.")
         if (byApp) {
