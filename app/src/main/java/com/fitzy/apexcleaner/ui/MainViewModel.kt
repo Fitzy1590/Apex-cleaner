@@ -119,7 +119,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun refresh() = launchBusy {
         if (!checkedUpdate) {
             checkedUpdate = true
-            com.fitzy.apexcleaner.core.UpdateChecker.check(ctx)?.let { u -> _state.update { it.copy(update = u) } }
+            (com.fitzy.apexcleaner.core.UpdateChecker.checkNow(ctx) as? com.fitzy.apexcleaner.core.UpdateChecker.Outcome.Found)
+                ?.let { r -> _state.update { it.copy(update = r.info) } }
         }
         ChargeEngine.update(ctx, force = true)
         val health = HealthMonitor(ctx).read()

@@ -27,6 +27,13 @@ class PathGuardTest {
         assertFalse(PathGuard.mayDeleteOnSharedStorage(File("/sdcard/Backups/export.db")))
     }
 
+    @Test fun emptyTopLevelFoldersAreKept() {
+        val root = File("/sdcard")
+        assertFalse(PathGuard.mayRemoveEmptyFolder(File("/sdcard/Alarms"), root))
+        assertFalse(PathGuard.mayRemoveEmptyFolder(File("/sdcard/Download"), root))
+        assertTrue(PathGuard.mayRemoveEmptyFolder(File("/sdcard/Download/leftover"), root))
+    }
+
     @Test fun hiddenCacheFolders() {
         assertTrue(PathGuard.mayDeleteOnSharedStorage(File("/sdcard/SomeApp/cache/img.bin")))
         assertTrue(PathGuard.mayDeleteOnSharedStorage(File("/sdcard/.cache/x.dat")))

@@ -2,7 +2,7 @@
 paths: ["app/src/main/java/**/net/spoof/**/*.kt", "app/src/main/java/**/net/ApexVpnService.kt", "app/src/test/**/spoof/**/*.kt"]
 ---
 # Location spoof (SoftEther / VPN Gate) rules
-Status: step 1 and 2 built (client not yet proven on a live relay). Spoof-on is memory-only, never saved. Blueprint: `ARCHITECTURE.md`, section "Location spoof" in `SPEC.md`.
+Status: built on the OpenVPN 3 engine (`third_party/openvpn3`), not yet proven on a live relay. Spoof-on is memory-only, never saved. Blueprint: `ARCHITECTURE.md`, section "Location spoof" in `SPEC.md`.
 - Off by default. Never turns on by itself, never at boot. One clear first-use warning: free relays are run by volunteers.
 - One VPN per app: extend `ApexVpnService`. Never add a second `VpnService`.
 - Layer 1 is the existing DNS sinkhole. Blocked names answer 0.0.0.0 and never reach Layer 2. Allowed names currently resolve on the normal connection (known limit; moving them through the relay is open work).

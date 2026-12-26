@@ -117,5 +117,27 @@ class LimiterTest {
         assertNotNull(table)
     }
 
+    @Test fun droppedOpenConnectionTellsTheApp() {
+        val server = ServerSocket(0)
+        val pool = Executors.newCachedThreadPool()
+        val back = LinkedBlockingQueue<ByteArray>()
+        val host = object : RelayHost {
+            override fun toApp(packet: ByteArray) { back.put(packet) }
+            override fun keepOutside(s: Socket) = true
+            override fun keepOutside(s: DatagramSocket) = true
+            override val down = PaceGate(); override val up = PaceGate(); override val pool = pool
+        }
+        val flow = TcpFlow(host, app, srv.copyOf().also { byteArrayOf(127, 0, 0, 1).copyInto(it) }, 40002, server.localPort)
+        val syn = Packets.buildTcp(app, srv, 40002, server.localPort, 1000, 0, Packets.SYN, 65535)
+        val h = Packets.header(syn)!!
+        flow.onSegment(syn, h, Packets.tcp(syn, h)!!)
+        fun flags() = back.poll(5, TimeUnit.SECONDS)!!.let { p -> Packets.tcp(p, Packets.header(p)!!)!!.flags }
+        assertEquals(Packets.SYN or Packets.ACK, flags())
+        flow.reset()
+        assertEquals(Packets.RST or Packets.ACK, flags())
+        assertTrue(flow.closed)
+        server.close(); pool.shutdownNow()
+    }
+
     private object TcpView { @Volatile var last = ByteArray(0) }
 }

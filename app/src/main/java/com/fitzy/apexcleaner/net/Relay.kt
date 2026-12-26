@@ -212,6 +212,12 @@ class TcpFlow(private val host: RelayHost, private val appIp: ByteArray, private
 
     private fun scheduleClose() { host.pool.execute { try { Thread.sleep(2000) } catch (_: InterruptedException) { }; close() } }
 
+    /** Closes a connection we are dropping ourselves (idle or too many), telling the app so it reconnects at once instead of hanging. */
+    @Synchronized fun reset() {
+        if (st == St.OPEN) runCatching { send(ourSeq, expected, Packets.RST or Packets.ACK) }
+        close()
+    }
+
     @Synchronized fun close() {
         if (st == St.CLOSED) return
         st = St.CLOSED; runCatching { sock?.close() }; out.offer(FIN_MARK); (this as Object).notifyAll()
@@ -284,7 +290,7 @@ class FlowTable(private val host: RelayHost) {
         udp.entries.filter { it.value.closed }.forEach { udp.remove(it.key) }
         if (tcp.size + udp.size < maxFlows) return
         udp.entries.sortedBy { it.value.lastUse }.take(maxFlows / 4).forEach { it.value.close(); udp.remove(it.key) }
-        tcp.entries.sortedBy { it.value.lastUse }.take(maxFlows / 4).forEach { it.value.close(); tcp.remove(it.key) }
+        tcp.entries.sortedBy { it.value.lastUse }.take(maxFlows / 4).forEach { it.value.reset(); tcp.remove(it.key) }
     }
 
     /** Packed into one Long (app port, server address, server port; TCP and UDP have their own maps) so no text is built per packet. */
@@ -316,7 +322,7 @@ class FlowTable(private val host: RelayHost) {
 
     fun sweep() {
         val now = System.currentTimeMillis()
-        tcp.entries.removeIf { (_, f) -> (f.closed || now - f.lastUse > 120_000).also { dead -> if (dead) f.close() } }
+        tcp.entries.removeIf { (_, f) -> (f.closed || now - f.lastUse > 120_000).also { dead -> if (dead) f.reset() } }
         udp.entries.removeIf { (_, f) -> f.closed }
         if (quic.size > 500) quic.clear()
     }
