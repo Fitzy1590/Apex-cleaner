@@ -66,7 +66,7 @@ class SafeCleaner(private val context: Context) {
             // Orphans: folders that are completely empty (and not protected) get removed.
             root.walkBottomUp()
                 .onEnter { dir -> !isOffLimits(dir) }
-                .filter { it.isDirectory && it != root && it.list()?.isEmpty() == true && !PathGuard.isDenied(it) }
+                .filter { it.isDirectory && it.list()?.isEmpty() == true && PathGuard.mayRemoveEmptyFolder(it, root) }
                 .forEach { if (dryRun || it.delete()) { count++ } }
         }
 

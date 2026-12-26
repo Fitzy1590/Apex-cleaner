@@ -36,6 +36,9 @@ object PathGuard {
         return false
     }
 
+    /** An empty folder may be removed, but never a top-level one (Download, Alarms, Ringtones...) that apps expect to exist. */
+    fun mayRemoveEmptyFolder(dir: File, root: File): Boolean = dir != root && dir.parentFile != root && !isDenied(dir)
+
     /** Files inside a directory the app itself owns as cache (cacheDir / code_cache). */
     fun mayDeleteInOwnCache(file: File): Boolean = !isDenied(file)
 

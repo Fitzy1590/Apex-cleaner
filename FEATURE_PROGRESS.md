@@ -476,3 +476,5 @@ Build: see PR 29 check (GitHub `build` passed on the previous commit; offline bu
 - [x] Owner chose to release it (2026-12-24); shipped as version 2.0
 
 - 2026-12-25: added review skills in `.claude/skills/`; screens stop refreshing in the background; cut-off update downloads are rejected.
+
+- 2026-12-26: full review. Empty top-level folders (Download, Alarms...) are kept; dropped connections now tell the app to reconnect; blocked-ad counters no longer lose counts; plain lookups accept replies only from the server asked.

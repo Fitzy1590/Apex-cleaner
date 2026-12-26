@@ -7,6 +7,7 @@ import android.os.ParcelFileDescriptor
 import com.fitzy.apexcleaner.core.ProtectedApps
 import com.fitzy.apexcleaner.core.WhitelistStore
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.DatagramPacket
@@ -311,7 +312,7 @@ class ApexVpnService : VpnService() {
         // Firefox is told "does not exist" for its canary name, the official way to keep it on the phone's lookup.
         if (!paused && com.fitzy.apexcleaner.core.AppSettings.blockSidestep(this) && !engine.userAllow.matches(q.name) && !engine.isProtected(q.name) &&
             (q.name == SidestepGuard.FIREFOX_CANARY || SidestepGuard.isPrivateLookupName(q.name))) {
-            ShieldRules.record(this, q.name, true); ShieldStats.lookups.value++
+            ShieldRules.record(this, q.name, true); ShieldStats.lookups.update { it + 1 }
             synchronized(out) { out.write(wrap(p, ihl, DnsPacket.nxdomainResponse(dns, q))) }
             return
         }
@@ -319,7 +320,7 @@ class ApexVpnService : VpnService() {
         if (!engine.isProtected(q.name)) {
             val c = java.util.Calendar.getInstance()
             if (QuietHours.blocks(this, q.name, c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE))) {
-                ShieldRules.record(this, q.name, true); ShieldStats.lookups.value++
+                ShieldRules.record(this, q.name, true); ShieldStats.lookups.update { it + 1 }
                 if (TrafficLog.recording) TrafficLog.addFlow(FlowEntry(System.currentTimeMillis(), dnsAsker(p, ihl), "DNS", q.name, 53, 0, 0, true, "Quiet hours"))
                 synchronized(out) { out.write(wrap(p, ihl, DnsPacket.nxdomainResponse(dns, q))) }
                 return
@@ -346,11 +347,11 @@ class ApexVpnService : VpnService() {
             val until = System.currentTimeMillis() + 600_000L
             DnsPacket.addresses(answer).forEach { if (it.size == 4) bankIps[ipKey(it)] = until }
         }
-        ShieldRules.record(this, q.name, block); ShieldStats.lookups.value++
+        ShieldRules.record(this, q.name, block); ShieldStats.lookups.update { it + 1 }
         if (block) {
-            AdBlock.recordBlocked(this); ShieldStats.blocked.value++
+            AdBlock.recordBlocked(this); ShieldStats.blocked.update { it + 1 }
             ShieldRules.appLog.recordBlocked(dnsAsker(p, ihl), q.name, System.currentTimeMillis())
-            ShieldStats.recent.value = (listOf(q.name) + ShieldStats.recent.value).distinct().take(40)
+            ShieldStats.recent.update { (listOf(q.name) + it).distinct().take(40) }
             answer = if (com.fitzy.apexcleaner.core.AppSettings.nxdomainReply(this)) DnsPacket.nxdomainResponse(dns, q) else DnsPacket.blockedResponse(dns, dns.size, q)
         }
         if (TrafficLog.recording) {
@@ -479,7 +480,8 @@ class ApexVpnService : VpnService() {
         DatagramSocket().use { s ->
             net?.bindSocket(s)
             s.soTimeout = 2500
-            s.send(DatagramPacket(query, query.size, InetAddress.getByName(host), 53))
+            s.connect(InetAddress.getByName(host), 53) // only that server's replies are accepted
+            s.send(DatagramPacket(query, query.size))
             val r = DatagramPacket(ByteArray(4096), 4096); s.receive(r); r.data.copyOf(r.length)
         }
     }.getOrNull()
