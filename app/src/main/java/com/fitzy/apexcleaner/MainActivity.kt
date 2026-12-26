@@ -15,7 +15,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import com.fitzy.apexcleaner.core.NeededPermission
 import com.fitzy.apexcleaner.core.HelperState
@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
         com.fitzy.apexcleaner.net.FilterLists.schedule(this)
         val tv = isTv
         setContent {
-            val state by vm.state.collectAsState()
+            val state by vm.state.collectAsStateWithLifecycle()
             val notifPermission = rememberLauncherForActivityResult(
                 ActivityResultContracts.RequestPermission(),
             ) { TunerService.start(this); vm.refresh() }

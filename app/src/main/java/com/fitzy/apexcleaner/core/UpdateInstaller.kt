@@ -66,7 +66,7 @@ object UpdateInstaller {
                 if (total > 0) { val pct = (done * 100 / total).toInt(); if (pct != lastPct) { lastPct = pct; status.value = "Downloading update… $pct%" } }
             }
         } }
-        if (out.length() < 1_000_000) throw java.io.IOException("file too small")
+        if (out.length() < 1_000_000 || (total > 0 && done != total)) throw java.io.IOException("download incomplete")
         return out
     }
 
