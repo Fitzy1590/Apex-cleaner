@@ -53,6 +53,7 @@ import com.fitzy.apexcleaner.net.SafeLists
 import com.fitzy.apexcleaner.net.ApexVpnService
 import com.fitzy.apexcleaner.net.ShieldStats
 import com.fitzy.apexcleaner.net.spoof.CountryOption
+import com.fitzy.apexcleaner.net.spoof.SpeedTest
 import com.fitzy.apexcleaner.net.spoof.SpoofState
 import com.fitzy.apexcleaner.net.spoof.VpnGateFeed
 import com.fitzy.apexcleaner.ui.theme.ApexSwitch
@@ -90,6 +91,9 @@ fun SpoofCard() {
     var list by remember { mutableStateOf<List<CountryOption>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var tick by remember { mutableStateOf(0) }
+    val speeds by SpeedTest.results.collectAsStateWithLifecycle()
+    val testing by SpeedTest.progress.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { SpeedTest.load(ctx) }
     LaunchedEffect(tick) {
         loading = true
         list = withContext(Dispatchers.IO) { VpnGateFeed.load(ctx, force = tick > 0) }
@@ -138,7 +142,7 @@ fun SpoofCard() {
             Text("Free relays are run by volunteers, who can see traffic that is not already encrypted.", style = MaterialTheme.typography.bodySmall)
         }
     }
-    if (sheet) CountrySheet(list, loading, onRefresh = { tick++ }, onPick = { SpoofState.selected.value = it; AppSettings.setSpoofCountry(ctx, it.code); SpoofState.message.value = null; sheet = false; if (wanted) restartShield(ctx) }, onClose = { sheet = false })
+    if (sheet) CountrySheet(SpeedTest.order(list, speeds), loading, speeds, testing, wanted, onTest = { if (testing == null) SpeedTest.start(ctx, list) else SpeedTest.cancel() }, onRefresh = { tick++ }, onPick = { SpoofState.selected.value = it; AppSettings.setSpoofCountry(ctx, it.code); SpoofState.message.value = null; sheet = false; if (wanted) restartShield(ctx) }, onClose = { sheet = false })
     if (appSheet) AppSheet(apps) { chosen ->
         appSheet = false
         if (chosen != apps) { apps = chosen; AppSettings.setSpoofApps(ctx, chosen); if (wanted) restartShield(ctx) }
@@ -187,7 +191,7 @@ private fun AppSheet(initial: Set<String>, onDone: (Set<String>) -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CountrySheet(all: List<CountryOption>, loading: Boolean, onRefresh: () -> Unit, onPick: (CountryOption) -> Unit, onClose: () -> Unit) {
+private fun CountrySheet(all: List<CountryOption>, loading: Boolean, speeds: Map<String, SpeedTest.Result>, testing: String?, spoofOn: Boolean, onTest: () -> Unit, onRefresh: () -> Unit, onPick: (CountryOption) -> Unit, onClose: () -> Unit) {
     var q by remember { mutableStateOf("") }
     val shown = all.filter { q.isBlank() || it.name.contains(q, ignoreCase = true) || it.code.equals(q.trim(), ignoreCase = true) }
     ModalBottomSheet(onDismissRequest = onClose, containerColor = Panel) {
@@ -196,6 +200,10 @@ private fun CountrySheet(all: List<CountryOption>, loading: Boolean, onRefresh: 
                 Text("Select Location", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 TextButton(onClick = onRefresh, enabled = !loading, modifier = Modifier.heightIn(min = 44.dp)) { Text(if (loading) "Loading" else "Refresh", color = Bolt) }
             }
+            QuietButton(onClick = onTest, enabled = testing != null || (!spoofOn && all.isNotEmpty()), modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
+                Text(if (testing != null) "Stop test" else "Test real speeds", color = Bolt)
+            }
+            Text(testing ?: if (spoofOn) "Switch Location Spoof off to test speeds." else "Downloads through each country from this phone and lists the fastest first. Uses up to 10 MB per country.", color = Muted, fontSize = 12.sp)
             OutlinedTextField(value = q, onValueChange = { q = it }, singleLine = true, placeholder = { Text("Search countries") }, modifier = Modifier.fillMaxWidth())
             if (shown.isEmpty()) Text(if (loading) "Getting the live relay list…" else "No relays found. Check your connection and tap Refresh.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 16.dp))
             LazyColumn(Modifier.heightIn(max = 460.dp)) {
@@ -207,10 +215,12 @@ private fun CountrySheet(all: List<CountryOption>, loading: Boolean, onRefresh: 
                             Text("${c.code} · ${c.relays} relays", color = Bolt, fontFamily = NumberFont, fontSize = 12.sp)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text(pingText(c.pingMs), color = pingColor(c.pingMs), fontFamily = NumberFont, fontSize = 13.sp)
-                            Box(Modifier.width(72.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Line)) {
-                                val f = if (c.pingMs < 0) 0.05f else (1f - c.pingMs / 250f).coerceIn(0.08f, 1f)
-                                Box(Modifier.fillMaxWidth(f).height(4.dp).background(pingColor(c.pingMs)))
+                            val r = speeds[c.code]
+                            if (r == null) Text("not tested", color = Muted, fontFamily = NumberFont, fontSize = 12.sp)
+                            else if (r.mbps <= 0) Text("did not work", color = Warn, fontSize = 12.sp)
+                            else {
+                                Text("%.1f Mbps".format(r.mbps), color = if (r.mbps >= 5) Green else Warn, fontFamily = NumberFont, fontSize = 13.sp)
+                                Text("${SpeedTest.streaming(r.mbps)} · ${r.waitMs} ms", color = Muted, fontSize = 12.sp)
                             }
                         }
                     }

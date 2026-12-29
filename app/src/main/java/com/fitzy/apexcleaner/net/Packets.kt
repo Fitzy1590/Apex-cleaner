@@ -70,8 +70,8 @@ object Packets {
         put16(o, 10, checksum(o, 0, 20))
     }
 
-    fun buildTcp(src: ByteArray, dst: ByteArray, sport: Int, dport: Int, seq: Long, ack: Long, flags: Int, window: Int, payload: ByteArray? = null, poff: Int = 0, plen: Int = 0, mss: Int = 0): ByteArray {
-        val opt = if (mss > 0) 4 else 0
+    fun buildTcp(src: ByteArray, dst: ByteArray, sport: Int, dport: Int, seq: Long, ack: Long, flags: Int, window: Int, payload: ByteArray? = null, poff: Int = 0, plen: Int = 0, mss: Int = 0, wscale: Int = 0): ByteArray {
+        val opt = if (mss > 0) (if (wscale > 0) 8 else 4) else 0
         val tcpLen = 20 + opt + plen
         val total = 20 + tcpLen
         val o = ByteArray(total)
@@ -79,6 +79,7 @@ object Packets {
         put16(o, 20, sport); put16(o, 22, dport); put32(o, 24, seq); put32(o, 28, ack)
         o[32] = (((20 + opt) / 4) shl 4).toByte(); o[33] = flags.toByte(); put16(o, 34, window)
         if (mss > 0) { o[40] = 2; o[41] = 4; put16(o, 42, mss) }
+        if (mss > 0 && wscale > 0) { o[44] = 1; o[45] = 3; o[46] = 3; o[47] = wscale.toByte() }
         if (plen > 0 && payload != null) System.arraycopy(payload, poff, o, 40 + opt, plen)
         put16(o, 36, checksum(o, 20, tcpLen, pseudo(src, dst, TCP, tcpLen)))
         return o

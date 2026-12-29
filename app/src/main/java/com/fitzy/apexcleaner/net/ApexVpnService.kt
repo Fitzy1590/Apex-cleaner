@@ -258,7 +258,9 @@ class ApexVpnService : VpnService() {
                 if (c == null) { err = "No relay list for that country right now"; continue }
                 val all = c.candidates.ifEmpty { listOf(c.best) }
                 if (all.all { it.ip in st.skipped.value }) st.skipped.value = emptySet()
-                val relays = com.fitzy.apexcleaner.net.spoof.RelayRank.sorted(all.filter { it.ip !in st.skipped.value })
+                // The relay that was speed tested goes first, so the country runs at the speed shown.
+                val tested = com.fitzy.apexcleaner.net.spoof.SpeedTest.load(this)[code]?.ip
+                val relays = com.fitzy.apexcleaner.net.spoof.RelayRank.sorted(all.filter { it.ip !in st.skipped.value }).sortedBy { it.ip != tested }
                 for ((i, s) in relays.withIndex()) {
                     if (stale()) return@Thread
                     st.message.value = if (round == 0 && i == 0) null else "That relay did not work. Trying another…"
