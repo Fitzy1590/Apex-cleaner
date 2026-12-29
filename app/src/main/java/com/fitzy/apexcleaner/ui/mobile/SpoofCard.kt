@@ -45,7 +45,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.content.Intent
 import com.fitzy.apexcleaner.core.AppSettings
+import com.fitzy.apexcleaner.core.ProtectedApps
+import com.fitzy.apexcleaner.core.WhitelistStore
+import com.fitzy.apexcleaner.net.SafeLists
 import com.fitzy.apexcleaner.net.ApexVpnService
 import com.fitzy.apexcleaner.net.ShieldStats
 import com.fitzy.apexcleaner.net.spoof.CountryOption
@@ -81,6 +85,8 @@ fun SpoofCard() {
     val connecting by SpoofState.connecting.collectAsStateWithLifecycle()
     val message by SpoofState.message.collectAsStateWithLifecycle()
     var sheet by remember { mutableStateOf(false) }
+    var appSheet by remember { mutableStateOf(false) }
+    var apps by remember { mutableStateOf(AppSettings.spoofApps(ctx)) }
     var list by remember { mutableStateOf<List<CountryOption>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var tick by remember { mutableStateOf(0) }
@@ -118,6 +124,10 @@ fun SpoofCard() {
                 QuietButton(onClick = { sheet = true }, modifier = Modifier.heightIn(min = 44.dp)) { Text(if (picked == null) "Choose country" else "Change country", color = Bolt) }
                 if (wanted) QuietButton(onClick = { SpoofState.wanted.value = false; SpoofState.message.value = null; restartShield(ctx) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Disconnect", color = Ink) }
             }
+            // Android 10 and newer can tell which app a connection belongs to.
+            if (android.os.Build.VERSION.SDK_INT >= 29) QuietButton(onClick = { appSheet = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
+                Text(if (apps.isEmpty()) "Apps using it: all" else "Apps using it: ${apps.size} chosen", color = Bolt)
+            }
             Blurb(
                 "Websites will see the country you pick instead of yours. Ads and trackers are still blocked first. Banking, payment, alarm, clock and protected apps stay on your real connection. IPv6 is blocked while on. This does not change GPS.",
             )
@@ -125,6 +135,50 @@ fun SpoofCard() {
         }
     }
     if (sheet) CountrySheet(list, loading, onRefresh = { tick++ }, onPick = { SpoofState.selected.value = it; AppSettings.setSpoofCountry(ctx, it.code); SpoofState.message.value = null; sheet = false; if (wanted) restartShield(ctx) }, onClose = { sheet = false })
+    if (appSheet) AppSheet(apps) { chosen ->
+        appSheet = false
+        if (chosen != apps) { apps = chosen; AppSettings.setSpoofApps(ctx, chosen); if (wanted) restartShield(ctx) }
+    }
+}
+
+/** Pick the apps that go through the relay. Banking, protected and excluded apps never do, so they are not listed. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AppSheet(initial: Set<String>, onDone: (Set<String>) -> Unit) {
+    val ctx = LocalContext.current
+    var chosen by remember { mutableStateOf(initial) }
+    var list by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
+    var q by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        list = withContext(Dispatchers.IO) {
+            val pm = ctx.packageManager
+            val never = SafeLists.bankingBypassPackages + SafeLists.assistantBypassPackages + ProtectedApps.ALWAYS_PROTECTED + WhitelistStore(ctx).all() + ctx.packageName
+            pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+                .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+                .distinctBy { it.first }.filter { it.first !in never }.sortedBy { it.second.lowercase() }
+        }
+    }
+    ModalBottomSheet(onDismissRequest = { onDone(chosen) }, containerColor = Panel) {
+        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Apps using Location Spoof", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                TextButton(onClick = { onDone(chosen) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Done", color = Bolt) }
+            }
+            Text(if (chosen.isEmpty()) "All apps. Switch some on to send only those; the rest go direct." else "Only the apps switched on. Everything else goes direct.", color = Muted, fontSize = 14.sp)
+            if (chosen.isNotEmpty()) TextButton(onClick = { chosen = emptySet() }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Use all apps", color = Bolt) }
+            OutlinedTextField(value = q, onValueChange = { q = it }, singleLine = true, placeholder = { Text("Search apps") }, modifier = Modifier.fillMaxWidth())
+            val shown = list
+            if (shown == null) Text("Loading your apps…", color = Muted, fontSize = 14.sp)
+            else LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                items(shown.filter { q.isBlank() || it.second.contains(q, ignoreCase = true) }, key = { it.first }) { (pkg, label) ->
+                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, color = Ink, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                        ApexSwitch(checked = pkg in chosen, onCheckedChange = { on -> chosen = if (on) chosen + pkg else chosen - pkg })
+                    }
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -17,6 +17,13 @@ class RelayProbeTest {
         assertFalse(RelayProbe.isAnswer(RelayProbe.probes(me)[0], me))
     }
 
+    @Test fun onlyPickedAppsUseTheRelay() {
+        assertTrue(SpoofPolicy.picked(10100, null))
+        assertTrue(SpoofPolicy.picked(10100, setOf(10100)))
+        assertFalse(SpoofPolicy.picked(10101, setOf(10100)))
+        assertTrue(SpoofPolicy.picked(-1, setOf(10100)))
+    }
+
     @Test fun engineErrorsReadAsPlainWords() {
         assertEquals("The relay refused the sign-in", SpoofEngine.plain("AUTH_FAILED: "))
         assertEquals("The relay did not answer", SpoofEngine.plain("CONNECTION_TIMEOUT: "))

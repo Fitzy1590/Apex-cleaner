@@ -81,5 +81,8 @@ object AppSettings {
 
     /** Country last picked for Location Spoof (two-letter code). Whether spoof is ON is never saved: it is off after every restart. */
     fun spoofCountry(ctx: Context) = p(ctx).getString("spoof_country", null)
+    /** Apps that go through the spoof relay. Empty means every app. */
+    fun spoofApps(ctx: Context): Set<String> = p(ctx).getStringSet("spoof_apps", null)?.toSet() ?: emptySet()
+    fun setSpoofApps(ctx: Context, apps: Set<String>) = p(ctx).edit().putStringSet("spoof_apps", apps).apply()
     fun setSpoofCountry(ctx: Context, code: String?) = p(ctx).edit().putString("spoof_country", code).apply()
 }

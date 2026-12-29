@@ -14,6 +14,9 @@ object SpoofPolicy {
         }
     }
 
+    /** [chosen] null: every app uses the relay. An unknown owner ([uid] below 0) uses the relay, so a chosen app never shows the real location. */
+    fun picked(uid: Int, chosen: Set<Int>?): Boolean = chosen == null || uid < 0 || uid in chosen
+
     /** [bypassApp]: bank, push, clock, launcher, listener, alarm, protected or whitelisted app. [bankIp]: address recently answered for a banking name. */
     fun decide(bypassApp: Boolean, blockedName: Boolean, bankIp: Boolean, ipv6: Boolean): SpoofRoute = when {
         bypassApp || bankIp -> SpoofRoute.OUTSIDE
