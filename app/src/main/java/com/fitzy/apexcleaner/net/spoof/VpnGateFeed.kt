@@ -41,10 +41,10 @@ object VpnGateFeed {
         }
     }
 
-    /** Best relay per country: known ping first, then highest score. Countries sorted by ping, unknown last. */
+    /** Best relay per country: known ping first, then most speed per connected user (a crowded relay is slow), then score. Countries sorted by ping, unknown last. */
     fun countries(list: List<VpnGateServer>): List<CountryOption> =
         list.groupBy { it.countryCode }.map { (code, s) ->
-            val sorted = s.sortedWith(compareBy<VpnGateServer> { it.pingMs < 0 }.thenByDescending { it.score })
+            val sorted = s.sortedWith(compareBy<VpnGateServer> { it.pingMs < 0 }.thenByDescending { it.speedBps / (it.sessions + 1) }.thenByDescending { it.score })
             val best = sorted.first()
             CountryOption(code, best.countryName, best.pingMs, s.size, best, sorted.take(6))
         }.sortedWith(compareBy<CountryOption> { it.pingMs < 0 }.thenBy { it.pingMs }.thenBy { it.name })
