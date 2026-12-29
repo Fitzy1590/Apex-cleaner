@@ -10,6 +10,9 @@ object SpoofState {
     val connected = MutableStateFlow(false)
     /** True only while relays are still being tried. */
     val connecting = MutableStateFlow(false)
+    /** The relay in use, and relays the owner asked to leave (this session only). */
+    val relay = MutableStateFlow<String?>(null)
+    val skipped = MutableStateFlow<Set<String>>(emptySet())
 }
 
 /** Opens a tunnel to one relay. Throws [OvpnException] with a plain reason. */
