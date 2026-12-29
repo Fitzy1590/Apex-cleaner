@@ -78,6 +78,7 @@ fun SpoofCard() {
     val picked by SpoofState.selected.collectAsStateWithLifecycle()
     val connected by SpoofState.connected.collectAsStateWithLifecycle()
     val wanted by SpoofState.wanted.collectAsStateWithLifecycle()
+    val connecting by SpoofState.connecting.collectAsStateWithLifecycle()
     val message by SpoofState.message.collectAsStateWithLifecycle()
     var sheet by remember { mutableStateOf(false) }
     var list by remember { mutableStateOf<List<CountryOption>>(emptyList()) }
@@ -94,7 +95,7 @@ fun SpoofCard() {
             Row(Modifier.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Location Spoof", style = MaterialTheme.typography.titleMedium)
-                    Text(if (!wanted) "Off. Pick a country, then switch on." else if (connected) "On" else "Connecting…", style = MaterialTheme.typography.bodySmall)
+                    Text(if (!wanted) "Off. Pick a country, then switch on." else if (connected) "On" else if (connecting) "Connecting…" else "Not connected", style = MaterialTheme.typography.bodySmall)
                 }
                 ApexSwitch(checked = wanted, onCheckedChange = { on ->
                     if (on && picked == null) sheet = true

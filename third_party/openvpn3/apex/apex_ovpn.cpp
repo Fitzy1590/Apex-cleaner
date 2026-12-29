@@ -105,6 +105,11 @@ JNIEXPORT jlong JNICALL Java_com_fitzy_apexcleaner_net_spoof_OvpnEngine_nativeCr
     if (ev.error) {
         h->client.last_event = ev.message;
         h->bad_profile = true;
+    } else {
+        ProvideCreds creds;  // VPN Gate's published public sign-in; some relays require it
+        creds.username = "vpn";
+        creds.password = "vpn";
+        h->client.provide_creds(creds);
     }
     return reinterpret_cast<jlong>(h);
 }

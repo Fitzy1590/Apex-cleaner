@@ -221,31 +221,53 @@ class ApexVpnService : VpnService() {
         flows?.onPacket(p, h)
     }
 
+    /** Raised on every start and stop, so a connect attempt left over from before never touches the new session. */
+    @Volatile private var spoofRun = 0
+
     private fun startSpoof() {
         val st = com.fitzy.apexcleaner.net.spoof.SpoofState
-        st.connected.value = false; st.message.value = "Connecting…"
+        val run = ++spoofRun
+        fun stale() = !running || run != spoofRun
+        st.connected.value = false; st.connecting.value = true; st.message.value = null
         Thread({
-            val code = com.fitzy.apexcleaner.core.AppSettings.spoofCountry(this)
-            val c = runCatching { com.fitzy.apexcleaner.net.spoof.VpnGateFeed.load(this) }.getOrDefault(emptyList()).firstOrNull { it.code == code }
-            if (c == null) { st.message.value = "No relay list for that country. Open the country list and pick again. Using your normal connection."; return@Thread }
             var err = "No relay answered"
-            for (s in c.candidates.ifEmpty { listOf(c.best) }) {
-                if (!running) return@Thread
-                try {
-                    val cl = com.fitzy.apexcleaner.net.spoof.SpoofEngine.open(s) { fd -> protect(fd) }
-                    cl.onPacket = { ip ->
-                        val out = tunOut
-                        if (out != null && cl.tunnelIp != null && ip.size >= 20 && ip[16] == cl.tunnelIp!![0] && ip[17] == cl.tunnelIp!![1] && ip[18] == cl.tunnelIp!![2] && ip[19] == cl.tunnelIp!![3] &&
-                            com.fitzy.apexcleaner.net.spoof.PacketNat.rewrite(ip, LOCAL_BYTES, false)) synchronized(out) { runCatching { out.write(ip) } }
+            val code = com.fitzy.apexcleaner.core.AppSettings.spoofCountry(this)
+            // Free relays come and go: try each one, then fetch a fresh list and go round once more.
+            for (round in 0..1) {
+                val c = runCatching { com.fitzy.apexcleaner.net.spoof.VpnGateFeed.load(this, force = round > 0) }.getOrDefault(emptyList()).firstOrNull { it.code == code }
+                if (c == null) { err = "No relay list for that country right now"; continue }
+                val relays = c.candidates.ifEmpty { listOf(c.best) }
+                for ((i, s) in relays.withIndex()) {
+                    if (stale()) return@Thread
+                    st.message.value = if (round == 0 && i == 0) null else "That relay did not work. Trying another…"
+                    try {
+                        val cl = com.fitzy.apexcleaner.net.spoof.SpoofEngine.open(s) { fd -> protect(fd) }
+                        // Only call it connected once web traffic really gets through; a dead relay would leave every page not loading.
+                        if (stale() || !com.fitzy.apexcleaner.net.spoof.RelayProbe.passes(cl)) {
+                            cl.close()
+                            err = "The relay had no internet"
+                            continue
+                        }
+                        cl.onPacket = { ip ->
+                            val out = tunOut
+                            if (out != null && cl.tunnelIp != null && ip.size >= 20 && ip[16] == cl.tunnelIp!![0] && ip[17] == cl.tunnelIp!![1] && ip[18] == cl.tunnelIp!![2] && ip[19] == cl.tunnelIp!![3] &&
+                                com.fitzy.apexcleaner.net.spoof.PacketNat.rewrite(ip, LOCAL_BYTES, false)) synchronized(out) { runCatching { out.write(ip) } }
+                        }
+                        cl.onClosed = { why -> if (run == spoofRun) { spoof = null; st.connected.value = false; st.message.value = "$why. Your normal connection is in use. Switch Location Spoof off and on to try again." } }
+                        if (stale()) { cl.close(); return@Thread }
+                        if (!cl.alive) { err = "Relay connection lost"; continue }
+                        spoof = cl; st.connected.value = true; st.connecting.value = false; st.message.value = null
+                        return@Thread
+                    } catch (e: com.fitzy.apexcleaner.net.spoof.OvpnException) { err = com.fitzy.apexcleaner.net.spoof.SpoofEngine.plain(e.message) }
+                    catch (_: LinkageError) {
+                        if (!stale()) { st.connecting.value = false; st.message.value = "This version of the app is missing the location engine. Using your normal connection." }
+                        return@Thread
                     }
-                    cl.onClosed = { why -> spoof = null; st.connected.value = false; st.message.value = "$why. Your normal connection is in use. Switch Location Spoof off and on to try again." }
-                    if (!running) { cl.close(); return@Thread }
-                    spoof = cl; st.connected.value = true; st.message.value = null
-                    return@Thread
-                } catch (e: com.fitzy.apexcleaner.net.spoof.OvpnException) { err = e.message ?: err }
-                catch (_: LinkageError) { err = "This version of the app is missing the location engine"; break }
+                }
             }
-            st.message.value = "$err. Using your normal connection."
+            if (stale()) return@Thread
+            st.connecting.value = false
+            st.message.value = "$err. Using your normal connection. Switch Location Spoof off and on to try again, or pick another country."
         }, "apex-spoof").start()
     }
 
@@ -519,7 +541,7 @@ class ApexVpnService : VpnService() {
         ticks.forEach { it.cancel(false) }; ticks.clear()
         running = false; ShieldStats.running.value = false; ShieldStats.limiterOn.value = false; ShieldStats.limiting.value = false; ShieldStats.listNames.value = 0
         runCatching { saveCache() }
-        runCatching { spoof?.close() }; spoof = null; spoofWanted = false; com.fitzy.apexcleaner.net.spoof.SpoofState.connected.value = false; bankIps.clear()
+        runCatching { spoof?.close() }; spoof = null; spoofWanted = false; spoofRun++; com.fitzy.apexcleaner.net.spoof.SpoofState.connecting.value = false; com.fitzy.apexcleaner.net.spoof.SpoofState.connected.value = false; bankIps.clear()
         ShieldRules.live = null; dnsCache.clear(); ShieldRules.save(this); AdBlock.save(this); flows?.closeAll(); flows = null
         runCatching { tun?.close() }; tun = null
         com.fitzy.apexcleaner.core.Notifier.refresh(this, force = true)
