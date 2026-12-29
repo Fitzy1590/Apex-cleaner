@@ -59,6 +59,12 @@ class ApexClient : public OpenVPNClient {
     int tun_builder_establish() override {
         int sv[2];
         if (socketpair(AF_UNIX, SOCK_DGRAM, 0, sv) != 0) return -1;
+        // Room for bursts: with the small default, fast downloads overflow the pipe and packets are dropped.
+        int room = 4 * 1024 * 1024;  // the system caps this at its own maximum
+        for (int fd : sv) {
+            setsockopt(fd, SOL_SOCKET, SO_SNDBUF, &room, sizeof room);
+            setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &room, sizeof room);
+        }
         app_fd = sv[0];
         return sv[1];
     }
