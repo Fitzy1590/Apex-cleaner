@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">Apex Cleaner</string>
     <string name="ad_box_hider_description">Covers empty ad boxes left behind by blocked ads with a plain panel. It only looks at the screen for boxes labelled as ads, never reads or stores what you type or see, and skips banking and protected apps.</string>
+    <string name="voice_typing_description">Types what you say into the box you have selected, or copies it. It listens only after you swipe in from the upper right edge (phone) or press the talk button (TV). Nothing is stored, and password boxes are never typed into.</string>
 </resources>

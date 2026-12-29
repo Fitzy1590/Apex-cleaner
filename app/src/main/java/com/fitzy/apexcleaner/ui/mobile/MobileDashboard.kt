@@ -387,6 +387,7 @@ fun MobileDashboard(
                         }
                     }
                     item { FootprintCard() }
+                    item { VoiceCard() }
                     item { BackupCard() }
                     item {
                         ApexCard(Modifier.fillMaxWidth()) {

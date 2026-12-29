@@ -240,6 +240,25 @@ fun TvDashboard(
                             }
                         }
                     }
+                    item { TvHeading("Voice typing") }
+                    item {
+                        val c = androidx.compose.ui.platform.LocalContext.current
+                        val v = com.fitzy.apexcleaner.ui.mobile.rememberVoiceSetup()
+                        var picking by remember { androidx.compose.runtime.mutableStateOf(false) }
+                        TvRow {
+                            item { StatCard("Voice typing", if (v.on) "ON" else "OFF", v.missing ?: "Press the talk button, speak, press again", onClick = { if (v.missing != null) v.fix() else v.toggle() }) }
+                            item {
+                                StatCard("Talk button", if (picking) "Press it now" else if (com.fitzy.apexcleaner.core.AppSettings.voiceButton(c) == 0) "Microphone" else "Custom",
+                                    "Press here, then the button to use. If the mic opens the Assistant, pick another.",
+                                    onClick = {
+                                        picking = !picking
+                                        com.fitzy.apexcleaner.core.AppSettings.setVoiceLearnUntil(c, if (picking) System.currentTimeMillis() + 15_000 else 0)
+                                        if (!picking) com.fitzy.apexcleaner.core.AppSettings.setVoiceButton(c, 0)
+                                    })
+                            }
+                        }
+                        LaunchedEffect(picking) { if (picking) { kotlinx.coroutines.delay(15_000); picking = false } }
+                    }
                     item { TvHeading("Protected apps (press to toggle)") }
                     item {
                         TvRow {
