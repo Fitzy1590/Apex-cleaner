@@ -91,6 +91,8 @@ class ApexVpnService : VpnService() {
         // Priority apps, banking, push and system apps stay outside it and run at full speed.
         // Location Spoof (on only when switched on this session): every non-bypassed app enters the tunnel; flows go to the relay or, if it is down, straight out.
         spoofWanted = com.fitzy.apexcleaner.net.spoof.SpoofState.wanted.value
+        spoofUids = com.fitzy.apexcleaner.core.AppSettings.spoofApps(this).takeIf { spoofWanted && it.isNotEmpty() }?.let { uidsOf(it) }
+        spoofFlows.clear()
         val full = limited.isNotEmpty() || spoofWanted
         runCatching { SidestepGuard.loadBypass(FilterLists.loadExtra(this, "doh_bypass_names.lst"), FilterLists.loadExtra(this, "doh_bypass_ips.lst")) }
         val b = Builder().setSession("Apex Shield").addAddress(LOCAL_ADDR, 32).addDnsServer(FAKE_DNS).setBlocking(true).setMtu(1500)
@@ -203,6 +205,24 @@ class ApexVpnService : VpnService() {
     }
 
     @Volatile private var spoofWanted = false
+    /** Apps the owner picked for the relay; null means all. Everything else goes straight out, still inside the shield. */
+    @Volatile private var spoofUids: Set<Int>? = null
+    /** Per connection: does its app use the relay. Only touched by the packet loop. */
+    private val spoofFlows = HashMap<String, Boolean>()
+
+    private fun usesRelay(p: ByteArray, h: Packets.Header): Boolean {
+        val chosen = spoofUids ?: return true
+        if (android.os.Build.VERSION.SDK_INT < 29 || (h.proto != Packets.TCP && h.proto != Packets.UDP) || p.size < h.ihl + 4) return true
+        val sport = Packets.u16(p, h.ihl); val dport = Packets.u16(p, h.ihl + 2)
+        if (spoofFlows.size > 4096) spoofFlows.clear()
+        return spoofFlows.getOrPut("${h.proto}:$sport:${ipKey(h.dst)}:$dport") {
+            val uid = runCatching {
+                (getSystemService(CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).getConnectionOwnerUid(h.proto,
+                    java.net.InetSocketAddress(InetAddress.getByAddress(h.src), sport), java.net.InetSocketAddress(InetAddress.getByAddress(h.dst), dport))
+            }.getOrDefault(-1)
+            com.fitzy.apexcleaner.net.spoof.SpoofPolicy.picked(uid, chosen)
+        }
+    }
     @Volatile private var spoof: com.fitzy.apexcleaner.net.spoof.OvpnEngine? = null
     /** Addresses answered for banking names: they always stay outside the relay (key = address as Int, value = expiry). */
     private val bankIps = java.util.concurrent.ConcurrentHashMap<Int, Long>()
@@ -214,7 +234,7 @@ class ApexVpnService : VpnService() {
         val bank = (bankIps[ipKey(h.dst)] ?: 0L) > System.currentTimeMillis()
         val cl = spoof
         val tip = cl?.tunnelIp
-        if (com.fitzy.apexcleaner.net.spoof.SpoofPolicy.decide(false, false, bank, false) == com.fitzy.apexcleaner.net.spoof.SpoofRoute.RELAY && cl != null && tip != null && cl.alive) {
+        if (com.fitzy.apexcleaner.net.spoof.SpoofPolicy.decide(false, false, bank, false) == com.fitzy.apexcleaner.net.spoof.SpoofRoute.RELAY && cl != null && tip != null && cl.alive && usesRelay(p, h)) {
             val q = p.copyOf()
             if (com.fitzy.apexcleaner.net.spoof.PacketNat.rewrite(q, tip, true) && cl.send(q)) return
         }
