@@ -124,6 +124,10 @@ fun SpoofCard() {
                 QuietButton(onClick = { sheet = true }, modifier = Modifier.heightIn(min = 44.dp)) { Text(if (picked == null) "Choose country" else "Change country", color = Bolt) }
                 if (wanted) QuietButton(onClick = { SpoofState.wanted.value = false; SpoofState.message.value = null; restartShield(ctx) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Disconnect", color = Ink) }
             }
+            if (wanted && connected) QuietButton(onClick = {
+                SpoofState.relay.value?.let { SpoofState.skipped.value = SpoofState.skipped.value + it }
+                restartShield(ctx)
+            }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("Slow? Try another relay", color = Bolt) }
             // Android 10 and newer can tell which app a connection belongs to.
             if (android.os.Build.VERSION.SDK_INT >= 29) QuietButton(onClick = { appSheet = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
                 Text(if (apps.isEmpty()) "Apps using it: all" else "Apps using it: ${apps.size} chosen", color = Bolt)

@@ -46,7 +46,7 @@ object VpnGateFeed {
         list.groupBy { it.countryCode }.map { (code, s) ->
             val sorted = s.sortedWith(compareBy<VpnGateServer> { it.pingMs < 0 }.thenByDescending { it.speedBps / (it.sessions + 1) }.thenByDescending { it.score })
             val best = sorted.first()
-            CountryOption(code, best.countryName, best.pingMs, s.size, best, sorted.take(6))
+            CountryOption(code, best.countryName, best.pingMs, s.size, best, sorted.take(12))
         }.sortedWith(compareBy<CountryOption> { it.pingMs < 0 }.thenBy { it.pingMs }.thenBy { it.name })
 
     /** Regional-indicator flag for a two-letter code. */

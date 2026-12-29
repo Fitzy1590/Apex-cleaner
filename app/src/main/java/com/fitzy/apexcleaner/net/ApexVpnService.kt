@@ -256,7 +256,9 @@ class ApexVpnService : VpnService() {
             for (round in 0..1) {
                 val c = runCatching { com.fitzy.apexcleaner.net.spoof.VpnGateFeed.load(this, force = round > 0) }.getOrDefault(emptyList()).firstOrNull { it.code == code }
                 if (c == null) { err = "No relay list for that country right now"; continue }
-                val relays = c.candidates.ifEmpty { listOf(c.best) }
+                val all = c.candidates.ifEmpty { listOf(c.best) }
+                if (all.all { it.ip in st.skipped.value }) st.skipped.value = emptySet()
+                val relays = com.fitzy.apexcleaner.net.spoof.RelayRank.sorted(all.filter { it.ip !in st.skipped.value })
                 for ((i, s) in relays.withIndex()) {
                     if (stale()) return@Thread
                     st.message.value = if (round == 0 && i == 0) null else "That relay did not work. Trying another…"
@@ -276,7 +278,7 @@ class ApexVpnService : VpnService() {
                         cl.onClosed = { why -> if (run == spoofRun) { spoof = null; st.connected.value = false; st.message.value = "$why. Your normal connection is in use. Switch Location Spoof off and on to try again." } }
                         if (stale()) { cl.close(); return@Thread }
                         if (!cl.alive) { err = "Relay connection lost"; continue }
-                        spoof = cl; st.connected.value = true; st.connecting.value = false; st.message.value = null
+                        spoof = cl; st.relay.value = s.ip; st.connected.value = true; st.connecting.value = false; st.message.value = null
                         return@Thread
                     } catch (e: com.fitzy.apexcleaner.net.spoof.OvpnException) { err = com.fitzy.apexcleaner.net.spoof.SpoofEngine.plain(e.message) }
                     catch (_: LinkageError) {
