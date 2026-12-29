@@ -79,6 +79,18 @@ object AppSettings {
     fun nightPause(ctx: Context) = p(ctx).getBoolean("night_pause", false)
     fun setNightPause(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("night_pause", on).apply()
 
+    /** Voice typing (swipe in on a phone, talk button on a TV). Off by default. */
+    const val VOICE_KEY_ON = "voice_typing"
+    fun prefs(ctx: Context) = p(ctx)
+    fun voiceTyping(ctx: Context) = p(ctx).getBoolean(VOICE_KEY_ON, false)
+    fun setVoiceTyping(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean(VOICE_KEY_ON, on).apply()
+    /** The TV remote button chosen for talking; 0 means the microphone keys. */
+    fun voiceButton(ctx: Context) = p(ctx).getInt("voice_button", 0)
+    fun setVoiceButton(ctx: Context, id: Int) = p(ctx).edit().putInt("voice_button", id).apply()
+    /** While this time is in the future, the next remote button pressed becomes the talk button. */
+    fun voiceLearnUntil(ctx: Context) = p(ctx).getLong("voice_learn_until", 0)
+    fun setVoiceLearnUntil(ctx: Context, at: Long) = p(ctx).edit().putLong("voice_learn_until", at).apply()
+
     /** Country last picked for Location Spoof (two-letter code). Whether spoof is ON is never saved: it is off after every restart. */
     fun spoofCountry(ctx: Context) = p(ctx).getString("spoof_country", null)
     /** Apps that go through the spoof relay. Empty means every app. */

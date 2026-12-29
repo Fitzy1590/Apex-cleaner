@@ -16,8 +16,8 @@ object Backup {
         "settings" to (listOf(
             "auto_sleep", "night_clean", "doh", "router_dns", "nxdomain", "block_sidestep", "allow_adblock_checks",
             "hide_ad_boxes", "hide_ad_notices", "limiter", "foreground_boost", "paywall_reader", "charge_chime",
-            "night_pause", "diag_log",
-        ).associateWith { Type.BOOL } + mapOf("sleep_level" to Type.TEXT, "spoof_country" to Type.TEXT)),
+            "night_pause", "diag_log", "voice_typing",
+        ).associateWith { Type.BOOL } + mapOf("voice_button" to Type.INT, "sleep_level" to Type.TEXT, "spoof_country" to Type.TEXT)),
         "whitelist" to mapOf("packages" to Type.SET),
         "shield_rules" to mapOf("allow" to Type.SET, "deny" to Type.SET),
         "quiet_hours" to mapOf("rules" to Type.TEXT),

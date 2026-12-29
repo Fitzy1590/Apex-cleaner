@@ -478,3 +478,5 @@ Build: see PR 29 check (GitHub `build` passed on the previous commit; offline bu
 - 2026-12-25: added review skills in `.claude/skills/`; screens stop refreshing in the background; cut-off update downloads are rejected.
 
 - 2026-12-26: full review. Empty top-level folders (Download, Alarms...) are kept; dropped connections now tell the app to reconnect; blocked-ad counters no longer lose counts; plain lookups accept replies only from the server asked.
+
+- [x] Voice typing (owner request 2026-12-29): phone edge swipe to floating mic; TV talk button; types into the selected box, else copies. Separate accessibility service, en-AU, offline preferred. NOT device-tested.
