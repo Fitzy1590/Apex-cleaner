@@ -123,6 +123,8 @@ class AdBoxHider : AccessibilityService() {
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private var settlePkg = ""
     private var settling = false
+    /** Bumped whenever covers come down, so a screenshot still on its way cannot put old ones back. */
+    private var generation = 0
     private val settle = Runnable { settling = false; lastRun = System.currentTimeMillis(); runCatching { refresh(settlePkg) }.onFailure { clear() } }
 
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
@@ -199,7 +201,9 @@ class AdBoxHider : AccessibilityService() {
     /** Match the app's own background: look at one pixel inside each box corner (kept in memory only, never stored). */
     @androidx.annotation.RequiresApi(30)
     private fun shoot(found: List<Rect>, outside: Set<Rect> = emptySet()) {
+        val mine = generation
         handler.postDelayed({
+            if (mine != generation) return@postDelayed
             runCatching {
                 takeScreenshot(android.view.Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
                     override fun onSuccess(result: ScreenshotResult) {
@@ -208,7 +212,7 @@ class AdBoxHider : AccessibilityService() {
                             Bitmap.wrapHardwareBuffer(hb, result.colorSpace)?.copy(Bitmap.Config.ARGB_8888, false).also { hb.close() }
                         }.getOrNull()
                         found.forEach { r ->
-                            val b = shot ?: return@forEach
+                            val b = shot?.takeIf { mine == generation } ?: return@forEach
                             if (r in outside) {
                                 // Picture banner: copy the page colour from just outside both sides; cover only if they match.
                                 val y = ((r.top + r.bottom) / 2).coerceIn(0, b.height - 1)
@@ -224,7 +228,7 @@ class AdBoxHider : AccessibilityService() {
                         }
                         shot?.recycle()
                     }
-                    override fun onFailure(errorCode: Int) { }
+                    override fun onFailure(errorCode: Int) { if (mine == generation) lastKey = "" }   // try again on the next change
                 })
             }
         }, 80)
@@ -302,6 +306,7 @@ class AdBoxHider : AccessibilityService() {
     }
 
     private fun clear(keepKey: Boolean = false, notices: Boolean = true) {
+        generation++
         if (!keepKey) lastKey = ""
         if (notices) clearNotice()
         val wm = getSystemService(WINDOW_SERVICE) as WindowManager

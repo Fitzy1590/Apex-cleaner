@@ -480,3 +480,12 @@ Build: see PR 29 check (GitHub `build` passed on the previous commit; offline bu
 - 2026-12-26: full review. Empty top-level folders (Download, Alarms...) are kept; dropped connections now tell the app to reconnect; blocked-ad counters no longer lose counts; plain lookups accept replies only from the server asked.
 
 - [x] Voice typing (owner request 2026-12-29): phone edge swipe to floating mic; TV talk button; types into the selected box, else copies. Separate accessibility service, en-AU, offline preferred. NOT device-tested.
+
+## Overhaul pass (2026-12-30)
+- [x] Voice typing: spoken punctuation ("comma", "full stop", "question mark", "exclamation mark", "new line", "new paragraph").
+- [x] Quick Settings tile "Apex Shield": turns ad blocking on or off, or ends a pause.
+- [x] Apps tab: search box over the protected apps list.
+- [x] Fix: a late screenshot could put an ad-box cover back after scrolling; a failed one was never retried.
+- [x] Banking-app count moved off the screen thread.
+- [x] unslop guidance and a security rule added under `.claude/`.
+Tests and lint pass. Not device-tested.

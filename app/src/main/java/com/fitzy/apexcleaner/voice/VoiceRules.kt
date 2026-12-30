@@ -11,8 +11,17 @@ object VoiceRules {
     /** Adds a space before [spoken] when it would otherwise run into the text before the cursor. */
     fun spaced(before: CharSequence?, spoken: String): String {
         val last = before?.lastOrNull() ?: return spoken
+        if (spoken.firstOrNull()?.let { it in ".,?!\n" } == true) return spoken
         return if (last.isWhitespace() || last in "([{\"'/@#") spoken else " $spoken"
     }
+
+    private val MARKS = listOf("new paragraph" to "\n\n", "new line" to "\n", "full stop" to ".", "question mark" to "?", "exclamation mark" to "!", "comma" to ",")
+    private val MARK = Regex("\\s*\\b(${MARKS.joinToString("|") { it.first }})\\b", RegexOption.IGNORE_CASE)
+
+    /** Turns spoken punctuation ("comma", "full stop", "new line") into the mark, with a capital after a sentence or line. */
+    fun punctuate(spoken: String): String = MARK.replace(spoken) { m -> MARKS.first { it.first.equals(m.groupValues[1], true) }.second }
+        .replace(Regex("\n[ \t]+"), "\n")
+        .replace(Regex("([.?!]\\s+|\n)(\\p{Ll})")) { it.groupValues[1] + it.groupValues[2].uppercase() }
 
     /** The box's new text and cursor position after typing [spoken] over the selection (end of text if there is none). */
     fun insert(current: String, selStart: Int, selEnd: Int, spoken: String): Pair<String, Int> {

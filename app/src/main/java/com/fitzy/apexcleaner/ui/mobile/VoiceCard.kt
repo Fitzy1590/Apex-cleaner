@@ -74,7 +74,7 @@ fun VoiceCard() {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Voice typing", style = MaterialTheme.typography.titleMedium)
-                    Text("Swipe in from the upper right edge, talk, then tap the blue button. Words go into your text box, or are copied.", style = MaterialTheme.typography.bodySmall)
+                    Text("Swipe in from the upper right edge, talk, then tap the blue button. Say \"comma\", \"full stop\" or \"new line\" for punctuation. Words go into your text box, or are copied.", style = MaterialTheme.typography.bodySmall)
                 }
                 ApexSwitch(checked = v.on, onCheckedChange = { v.toggle() })
             }
