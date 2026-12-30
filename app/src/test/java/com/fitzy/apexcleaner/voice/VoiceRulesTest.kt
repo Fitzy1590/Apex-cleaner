@@ -29,4 +29,15 @@ class VoiceRulesTest {
         assertFalse(VoiceRules.canAssign(VoiceRules.keyId(0, 0)))
         assertTrue(VoiceRules.canAssign(VoiceRules.keyId(0, 240)))
     }
+
+    @Test fun spokenPunctuationBecomesMarks() {
+        assertEquals("Hi, are you there? Yes.", VoiceRules.punctuate("Hi comma are you there question mark yes full stop"))
+        assertEquals("one\nTwo\n\nThree!", VoiceRules.punctuate("one new line two new paragraph three exclamation mark"))
+        assertEquals("the commander ate a newline", VoiceRules.punctuate("the commander ate a newline"))
+    }
+
+    @Test fun noSpaceBeforeAMark() {
+        assertEquals(", and", VoiceRules.spaced("word", ", and"))
+        assertEquals("\nNext", VoiceRules.spaced("word", "\nNext"))
+    }
 }

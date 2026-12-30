@@ -78,7 +78,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             hotC = ChargeSettings(ctx).hotC,
             version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull().orEmpty(),
             bankingDomains = com.fitzy.apexcleaner.net.SafeLists.bankingDomains.size,
-            bankingAppsFound = com.fitzy.apexcleaner.net.SafeLists.bankingBypassPackages.count { p -> runCatching { ctx.packageManager.getPackageInfo(p, 0) }.isSuccess },
         ) }
         viewModelScope.launch { com.fitzy.apexcleaner.net.ShieldStats.recent.collect { r -> _state.update { it.copy(recentBlocked = r) } } }
         viewModelScope.launch {
@@ -131,7 +130,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val missing = Permissions.missing(ctx)
         val helper = ShizukuBridge.state(ctx)
         val breakdown = com.fitzy.apexcleaner.core.CacheBreakdown.scan(ctx)
-        _state.update { it.copy(health = health, scan = scan, apps = apps, filesAccess = hasFilesAccess(), otherCacheBytes = others, missing = missing, helper = helper, breakdown = breakdown) }
+        val banks = com.fitzy.apexcleaner.net.SafeLists.bankingBypassPackages.count { p -> runCatching { ctx.packageManager.getPackageInfo(p, 0) }.isSuccess }
+        _state.update { it.copy(bankingAppsFound = banks, health = health, scan = scan, apps = apps, filesAccess = hasFilesAccess(), otherCacheBytes = others, missing = missing, helper = helper, breakdown = breakdown) }
     }
 
     fun clean() = launchBusy {

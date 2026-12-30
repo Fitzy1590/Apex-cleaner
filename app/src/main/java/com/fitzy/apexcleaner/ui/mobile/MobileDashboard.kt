@@ -114,6 +114,7 @@ fun MobileDashboard(
             )
         }
         var tab by rememberSaveable { mutableStateOf(0) }
+        var appQuery by rememberSaveable { mutableStateOf("") }
         val tabs = listOf("Home", "Shield", "Storage", "Apps", "Settings")
         Scaffold(bottomBar = {
             // No animation on purpose: tabs switch instantly.
@@ -325,7 +326,10 @@ fun MobileDashboard(
                 item { HungryAppsCard() }
                 item { DrainCard(state.helper) }
                 item { SectionLabel("Protected apps (never interrupted)") }
-                items(state.apps, key = { it.pkg }) { AppRow(it, onToggleApp) }
+                item { androidx.compose.material3.OutlinedTextField(appQuery, { appQuery = it }, Modifier.fillMaxWidth(), label = { Text("Search apps") }, singleLine = true) }
+                val shown = state.apps.filter { appQuery.isBlank() || it.label.contains(appQuery.trim(), ignoreCase = true) }
+                if (shown.isEmpty() && state.apps.isNotEmpty()) item { Text("No apps match.", style = MaterialTheme.typography.bodyMedium) }
+                items(shown, key = { it.pkg }) { AppRow(it, onToggleApp) }
                 }
                 if (tab == 4) {
                     item { SectionLabel("Cleaning and speed") }

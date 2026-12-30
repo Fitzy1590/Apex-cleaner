@@ -238,7 +238,7 @@ class VoiceTypingService : AccessibilityService() {
     private fun deliver() {
         if (!listening) return
         add(partial)
-        val text = heard.toString()
+        val text = VoiceRules.punctuate(heard.toString())
         end()
         if (text.isEmpty()) return fail("Didn't hear anything")
         show(type(text), pulsing = false)
